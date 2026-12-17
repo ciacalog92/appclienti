@@ -56,11 +56,54 @@ async function issueTokens(ctx: Ctx, user: UserRow, session: SessionRow, refresh
   };
 }
 
+/* Sessioni firmate (solo demo in memoria, vedi Config.statelessSessions). */
+const stateless = (ctx: Ctx) => ctx.config.DEMO_MODE && ctx.config.statelessSessions;
+const STATELESS_SEP = '~';
+
+function refreshSecretFor(ctx: Ctx, sessionId: string, userId: string): string {
+  if (!stateless(ctx)) return randomToken(32);
+  const nonce = randomToken(16);
+  return [userId, nonce, hmacHex(ctx.config.jwtSecret, `refresh:${sessionId}:${userId}:${nonce}`)].join(STATELESS_SEP);
+}
+
+/** Utente del refresh token firmato, se la firma è valida. */
+function signedRefreshUser(ctx: Ctx, sessionId: string, secret: string): string | null {
+  if (!stateless(ctx)) return null;
+  const [userId, nonce, mac] = secret.split(STATELESS_SEP);
+  if (!userId || !nonce || !mac) return null;
+  return safeEqual(mac, hmacHex(ctx.config.jwtSecret, `refresh:${sessionId}:${userId}:${nonce}`)) ? userId : null;
+}
+
+/** Ricrea su questa istanza una sessione nata su un'altra. */
+async function adoptSession(ctx: Ctx, sessionId: string, userId: string, refreshHash: string): Promise<SessionRow | null> {
+  const user = await ctx.store.table('users').get(userId);
+  if (!user || user.deleted_at) return null;
+  const now = ctx.clock.now();
+  const sessions = ctx.store.table('sessions');
+  const existing = await sessions.get(sessionId);
+  if (existing) return existing.user_id === userId ? sessions.update(sessionId, { refresh_hash: refreshHash }) : null;
+  return sessions.insert({
+    id: sessionId,
+    user_id: userId,
+    refresh_hash: refreshHash,
+    prev_refresh_hash: null,
+    rotated_at: null,
+    device_name: 'Sessione demo',
+    platform: 'web',
+    created_at: now.toISOString(),
+    last_used_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + REFRESH_TTL_MS).toISOString(),
+    revoked_at: null,
+    revoked_reason: null,
+  });
+}
+
 async function createSession(ctx: Ctx, user: UserRow, device: DeviceInfo): Promise<AuthResultDTO> {
   const now = ctx.clock.now();
-  const secret = randomToken(32);
+  const sessionId = uuid();
+  const secret = refreshSecretFor(ctx, sessionId, user.id);
   const session = await ctx.store.table('sessions').insert({
-    id: uuid(),
+    id: sessionId,
     user_id: user.id,
     refresh_hash: sha256(secret),
     prev_refresh_hash: null,
@@ -89,7 +132,9 @@ export async function authenticate(ctx: Ctx, token: string): Promise<Actor> {
     throw Unauthorized('Sessione scaduta');
   }
   if (!sub || typeof sid !== 'string') throw Unauthorized('Sessione scaduta');
-  const session = await ctx.store.table('sessions').get(sid);
+  let session = await ctx.store.table('sessions').get(sid);
+  // Token valido ma sessione creata su un'altra istanza della demo.
+  if (!session && stateless(ctx)) session = await adoptSession(ctx, sid, sub, sha256(randomToken(16)));
   if (!session || session.revoked_at || session.user_id !== sub || new Date(session.expires_at) < ctx.clock.now()) {
     throw Unauthorized('Sessione terminata');
   }
@@ -100,10 +145,15 @@ export async function refresh(ctx: Ctx, refreshToken: string): Promise<AuthResul
   const [sessionId, secret] = refreshToken.split('.');
   if (!sessionId || !secret) throw Unauthorized('Sessione scaduta');
   const sessions = ctx.store.table('sessions');
-  const session = await sessions.get(sessionId);
+  let session = await sessions.get(sessionId);
   const now = ctx.clock.now();
-  if (!session || session.revoked_at || new Date(session.expires_at) < now) throw Unauthorized('Sessione scaduta');
   const hash = sha256(secret);
+  // Demo su più istanze: un refresh token firmato vale anche dove la sessione non c'è o è rimasta indietro.
+  const signedUser = signedRefreshUser(ctx, sessionId, secret);
+  if (signedUser && (!session || (!session.revoked_at && !safeEqual(hash, session.refresh_hash)))) {
+    session = await adoptSession(ctx, sessionId, signedUser, hash);
+  }
+  if (!session || session.revoked_at || new Date(session.expires_at) < now) throw Unauthorized('Sessione scaduta');
   if (!safeEqual(hash, session.refresh_hash)) {
     if (session.prev_refresh_hash && safeEqual(hash, session.prev_refresh_hash)) {
       const rotatedAt = session.rotated_at ? new Date(session.rotated_at).getTime() : 0;
@@ -116,7 +166,7 @@ export async function refresh(ctx: Ctx, refreshToken: string): Promise<AuthResul
     throw Unauthorized('Sessione scaduta');
   }
   const user = await activeUser(ctx, session.user_id);
-  const nextSecret = randomToken(32);
+  const nextSecret = refreshSecretFor(ctx, session.id, user.id);
   const updated = await sessions.update(session.id, {
     prev_refresh_hash: session.refresh_hash,
     refresh_hash: sha256(nextSecret),

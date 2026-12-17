@@ -10,7 +10,27 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 
-export const uuid = (): string => randomUUID();
+let idSource: (() => string) | null = null;
+
+export const uuid = (): string => (idSource ? idSource() : randomUUID());
+
+/**
+ * Esegue `fn` con identificativi deterministici (uuid v4 ricavati da `seed`).
+ * Serve ai dati demo: ogni istanza del server che li carica ottiene gli stessi id.
+ */
+export async function withDeterministicIds<T>(seed: string, fn: () => Promise<T>): Promise<T> {
+  let n = 0;
+  idSource = () => {
+    const h = createHash('sha256').update(`${seed}:${n++}`).digest('hex');
+    const variant = ((parseInt(h[16]!, 16) & 3) | 8).toString(16);
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  };
+  try {
+    return await fn();
+  } finally {
+    idSource = null;
+  }
+}
 
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url');

@@ -64,6 +64,12 @@ export interface Config extends Omit<Env, 'DEMO_MODE'> {
   gestionaleHmacSecret: string;
   internalJobsSecret: string;
   generatedSecrets: string[];
+  /**
+   * Solo per la demo su Vercel con dati in memoria: più istanze del server non
+   * condividono le sessioni, quindi il refresh token è firmato e ogni istanza
+   * può riconoscerlo. Mai attivo con un database vero.
+   */
+  statelessSessions: boolean;
 }
 
 /**
@@ -96,5 +102,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     gestionaleHmacSecret: secret('GESTIONALE_HMAC_SECRET', parsed.GESTIONALE_HMAC_SECRET),
     internalJobsSecret: secret('INTERNAL_JOBS_SECRET', parsed.INTERNAL_JOBS_SECRET),
     generatedSecrets: generated,
+    statelessSessions: false,
   };
 }

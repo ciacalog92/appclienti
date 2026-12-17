@@ -15,6 +15,7 @@ import { SupabaseStore } from '../src/infra/store/supabase';
 import type { Store } from '../src/infra/store/types';
 import { FakePocketBase } from './fakes/pocketbase';
 import { FakePostgrest } from './fakes/postgrest';
+import { withDeterministicIds } from '../src/lib/crypto';
 import { sign, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '../src/lib/signature';
 import { ManualClock } from '../src/lib/time';
 import { DEMO_PASSWORD, DEMO_USERS, seedDemo } from '../src/seed/demo';
@@ -65,7 +66,7 @@ function storeFromEnv(): Store {
   return new MemoryStore();
 }
 
-export async function setup(opts: { seed?: boolean; family?: boolean; env?: Record<string, string>; store?: Store } = {}): Promise<TestEnv> {
+export async function setup(opts: { seed?: boolean; family?: boolean; stateless?: boolean; env?: Record<string, string>; store?: Store } = {}): Promise<TestEnv> {
   const config = loadConfig({
     NODE_ENV: 'test',
     DEMO_MODE: 'true',
@@ -75,6 +76,7 @@ export async function setup(opts: { seed?: boolean; family?: boolean; env?: Reco
     INTERNAL_JOBS_SECRET: JOBS_SECRET,
     ...opts.env,
   });
+  if (opts.stateless) config.statelessSessions = true;
   const clock = new ManualClock(START);
   const store = opts.store ?? storeFromEnv();
   const push = new MemoryPushSender();
@@ -92,7 +94,8 @@ export async function setup(opts: { seed?: boolean; family?: boolean; env?: Reco
     identity: new FakeIdentityVerifier(),
     log: silentLogger,
   });
-  const ids = opts.seed === false ? {} : (await seedDemo(ctx, { family: opts.family ?? false })).ids;
+  const seed = () => seedDemo(ctx, { family: opts.family ?? false });
+  const ids = opts.seed === false ? {} : (opts.stateless ? await withDeterministicIds('test-demo', seed) : await seed()).ids;
   const app = createApp(ctx);
 
   const toRes = async (raw: Response): Promise<Res> => {

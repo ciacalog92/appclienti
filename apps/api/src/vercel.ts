@@ -4,11 +4,16 @@ import { getRequestListener } from '@hono/node-server';
 import { loadConfig } from './config';
 import { buildContext } from './container';
 import { createApp } from './http/app';
+import { withDeterministicIds } from './lib/crypto';
 import { seedDemo } from './seed/demo';
 
+// Vercel può avviare più istanze, ognuna con la sua memoria: i dati demo hanno
+// id fissi e le sessioni sono firmate, così nessuna istanza "dimentica" chi è entrato.
 const config = loadConfig();
+const memoryDemo = config.DEMO_MODE && config.STORE_DRIVER === 'memory';
+config.statelessSessions = memoryDemo;
 const ctx = await buildContext(config);
-if (config.DEMO_MODE && ctx.store.driver === 'memory') await seedDemo(ctx);
+if (memoryDemo) await withDeterministicIds('bottega-demo-v1', () => seedDemo(ctx));
 const app = createApp(ctx);
 
 export default getRequestListener(app.fetch);

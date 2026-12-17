@@ -1,0 +1,5 @@
+{
+  "installCommand": "npx --yes npm@11 install",
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "framework": null
+}

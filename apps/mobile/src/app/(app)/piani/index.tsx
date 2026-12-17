@@ -1,0 +1,118 @@
+import { useMutation } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { BILLING_INTERVALS, BILLING_INTERVAL_LABELS, formatDate, formatEuro, type BillingInterval, type SubscriptionDTO } from '@bottega/shared';
+import { errorMessage, post } from '../../../lib/api';
+import { usePlans, useSubscriptions } from '../../../lib/data';
+import { confirm, notify } from '../../../lib/dialog';
+import { refreshAfterChange } from '../../../lib/query';
+import { palette, radius, space } from '../../../theme/tokens';
+import { Button, Choices, ErrorNote, Loading, PlanCard, Screen, Section, Slip, SlipRow, Txt } from '../../../ui';
+
+export default function Piani() {
+  const plans = usePlans();
+  const subs = useSubscriptions();
+  const [interval, setBilling] = useState<BillingInterval>('month');
+  const current = (subs.data ?? []).filter((s) => s.status !== 'cancelled');
+
+  return (
+    <Screen onRefresh={() => Promise.all([plans.refetch(), subs.refetch()])} refreshing={plans.isRefetching}>
+      {current.length ? (
+        <Section title="I tuoi piani">
+          {current.map((s) => (
+            <MySubscription key={s.id} sub={s} />
+          ))}
+        </Section>
+      ) : null}
+
+      <Section title="Piani di assistenza Bottega Tech">
+        <Txt tone="secondary">
+          Servizi del negozio a canone, con i benefici elencati in ogni piano. Non è un’assicurazione.
+        </Txt>
+        <Choices
+          label="Pagamento"
+          options={BILLING_INTERVALS.map((i) => ({ value: i, label: BILLING_INTERVAL_LABELS[i] }))}
+          value={interval}
+          onChange={setBilling}
+        />
+        {plans.isPending ? <Loading /> : null}
+        {plans.error ? <ErrorNote error={plans.error} onRetry={() => plans.refetch()} /> : null}
+        {plans.data?.map((p) => (
+          <PlanCard key={p.code} plan={p} interval={interval}>
+            <Button label={`Scegli ${p.name}`} variant="ink" onPress={() => router.push({ pathname: '/piani/[code]', params: { code: p.code, interval } })} />
+          </PlanCard>
+        ))}
+      </Section>
+
+      <Insurance />
+    </Screen>
+  );
+}
+
+function MySubscription({ sub }: { sub: SubscriptionDTO }) {
+  const cancel = useMutation({
+    mutationFn: () => post<{ subscription: SubscriptionDTO; message: string }>(`/subscriptions/${sub.id}/cancel`),
+    onSuccess: async (r) => {
+      notify('Piano', r.message);
+      await refreshAfterChange();
+    },
+  });
+  return (
+    <Slip style={{ gap: space.s }}>
+      <SlipRow
+        label={sub.plan.name}
+        hint={`${BILLING_INTERVAL_LABELS[sub.interval]}, ${sub.devices.map((d) => d.model).join(', ')}`}
+        value={formatEuro(sub.priceCents)}
+      />
+      <Txt tone={sub.status === 'active' ? 'inkSuccess' : 'inkAlert'} weight="600">
+        {sub.statusLabel}
+        {sub.currentPeriodEnd ? `, ${sub.cancelAtPeriodEnd ? 'termina' : 'si rinnova'} il ${formatDate(sub.currentPeriodEnd)}` : ''}
+      </Txt>
+      {sub.benefitsUsage.map((b) => (
+        <Txt key={b.code} tone="inkMuted" variant="small">
+          {b.label}: {b.limit == null ? `usato ${b.used} volte` : `usati ${b.used} su ${b.limit}`}
+          {b.expiresAt ? `, entro il ${formatDate(b.expiresAt)}` : ''}
+        </Txt>
+      ))}
+      {sub.pendingPaymentId ? (
+        <Button label="Completa il pagamento" variant="ink" onPress={() => router.push({ pathname: '/pagamento', params: { paymentId: sub.pendingPaymentId! } })} />
+      ) : null}
+      {!sub.cancelAtPeriodEnd ? (
+        <Button
+          label="Disdici il piano"
+          variant="ink"
+          busy={cancel.isPending}
+          onPress={async () => {
+            if (await confirm('Disdire il piano?', 'Ti mostriamo subito cosa succede a rinnovo e rimborsi, in base al contratto.', 'Disdici', true)) cancel.mutate();
+          }}
+        />
+      ) : null}
+      {cancel.error ? <Txt tone="inkAlert">{errorMessage(cancel.error)}</Txt> : null}
+    </Slip>
+  );
+}
+
+/**
+ * Sezione separata e volutamente diversa: le coperture per danni accidentali,
+ * furto e smarrimento le offre solo un'impresa o un intermediario assicurativo
+ * autorizzato. Il negozio non vende polizze in proprio.
+ */
+function Insurance() {
+  return (
+    <View
+      accessible
+      accessibilityRole="summary"
+      style={{ gap: space.m, padding: space.l, borderWidth: 1, borderColor: palette.filetto, borderStyle: 'dashed', borderRadius: radius.carta }}
+    >
+      <Txt variant="h3" weight="600">
+        Assicurazione per danni, furto e smarrimento
+      </Txt>
+      <Txt tone="secondary">
+        È un prodotto diverso dai piani di assistenza. Sarà offerto da un partner assicurativo autorizzato, con contratto, documento informativo (IPID),
+        franchigia ed esclusioni del partner. Bottega Tech non vende polizze.
+      </Txt>
+      <Txt tone="tertiary">Non ancora disponibile.</Txt>
+    </View>
+  );
+}

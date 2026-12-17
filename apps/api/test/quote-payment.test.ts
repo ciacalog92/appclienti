@@ -61,6 +61,10 @@ describe('preventivo', () => {
     expect(res.body.events.some((e: { note: string | null }) => e.note?.includes('approvato'))).toBe(true);
     expect(res.body.amountDueCents).toBe(res.body.quote.totalCents);
     expect(res.body.canPayInApp).toBe(true);
+    // La pratica resta in attesa finché il banco non la fa avanzare, ma il cliente vede che ha già risposto.
+    expect(res.body.status).toBe('awaiting_approval');
+    expect(res.body.needsAction).toBe(false);
+    expect(res.body.statusDescription).toContain('Hai approvato');
 
     await processOutbox(env.ctx);
     const sent = env.gestionale.log.find((l) => l.kind === 'quote.decision');

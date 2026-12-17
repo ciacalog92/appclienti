@@ -3,6 +3,7 @@ import type { MetaDTO } from '@bottega/shared';
 import { bookingIcs } from '../../domain/bookings';
 import type { Ctx } from '../../domain/context';
 import * as demo from '../../domain/demo';
+import { DEMO_ACCOUNT } from '../../seed/demo';
 import { readDocumentFile, verifySignedUrl } from '../../domain/documents';
 import { runAllJobs } from '../../domain/jobs';
 import { safeEqual } from '../../lib/crypto';
@@ -24,6 +25,7 @@ export function systemRoutes(ctx: Ctx) {
       disclaimer: DISCLAIMER,
       supportPhone: ctx.config.SUPPORT_PHONE,
       termsVersion: ctx.config.TERMS_VERSION,
+      ...(ctx.config.DEMO_MODE ? { demoAccount: DEMO_ACCOUNT } : {}),
     } satisfies MetaDTO),
   );
 

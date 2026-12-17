@@ -18,6 +18,8 @@ export const DEMO_USERS = {
   giulia: { email: 'demo@bottegatech.example', fullName: 'Giulia Rossi' },
   marco: { email: 'marco@bottegatech.example', fullName: 'Marco Bianchi' },
 };
+/** Mostrato dall'app nella schermata di accesso, solo in modalità demo. */
+export const DEMO_ACCOUNT = { email: DEMO_USERS.giulia.email, password: DEMO_PASSWORD };
 
 const LIST_VERSION = 'demo-2026-12';
 

@@ -41,6 +41,16 @@ export async function amountDue(ctx: Ctx, r: RepairRow): Promise<number> {
   return Math.max(0, quote.total_cents - paid.reduce((s, p) => s + p.amount_cents, 0));
 }
 
+/**
+ * Dopo la risposta al preventivo la pratica resta "attesa approvazione" finché
+ * il banco non la fa avanzare: la descrizione dice al cliente che ha già risposto.
+ */
+function describeStatus(status: RepairRow['status'], quoteStatus: string | undefined): string {
+  if (status === 'awaiting_approval' && quoteStatus === 'approved') return 'Hai approvato il preventivo: il tecnico procede appena possibile.';
+  if (status === 'awaiting_approval' && quoteStatus === 'rejected') return 'Hai rifiutato il preventivo: il negozio ti contatterà per la restituzione.';
+  return REPAIR_STATUS_DESCRIPTIONS[status];
+}
+
 export async function toRepairSummary(ctx: Ctx, r: RepairRow, device?: DeviceRow): Promise<RepairSummaryDTO> {
   const d = await deviceOf(ctx, r, device);
   const quote = await currentQuote(ctx, r.id);
@@ -49,7 +59,7 @@ export async function toRepairSummary(ctx: Ctx, r: RepairRow, device?: DeviceRow
     code: r.code,
     status: r.status,
     statusLabel: REPAIR_STATUS_LABELS[r.status],
-    statusDescription: REPAIR_STATUS_DESCRIPTIONS[r.status],
+    statusDescription: describeStatus(r.status, quote?.status),
     device: { id: d.id, model: d.model, category: d.category },
     problemSummary: r.problem_summary,
     intakeAt: r.intake_at,

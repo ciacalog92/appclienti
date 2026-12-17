@@ -10,7 +10,7 @@
   "scripts": {
     "dev:api": "npm run dev -w @bottega/api",
     "dev:mobile": "npm run start -w @bottega/mobile",
-    "test": "npm run test -w @bottega/shared && npm run test -w @bottega/api",
+    "test": "npm run test -w @bottega/shared && npm run test -w @bottega/api && npm run check:prices -w @bottega/mobile",
     "typecheck": "npm run typecheck -w @bottega/shared && npm run typecheck -w @bottega/api && npm run typecheck -w @bottega/mobile",
     "check": "npm run typecheck && npm test"
   },

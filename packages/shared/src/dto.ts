@@ -34,6 +34,8 @@ export interface MetaDTO {
   disclaimer: string;
   supportPhone: string;
   termsVersion: string;
+  /** Solo in modalità demo: account di prova creato dal seed. */
+  demoAccount?: { email: string; password: string };
 }
 
 export interface MeDTO {

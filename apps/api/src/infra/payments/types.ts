@@ -12,7 +12,7 @@ export interface CreatePaymentInput {
  * PaymentSheet (carta, Apple Pay, Google Pay) con il `clientSecret`.
  */
 export interface PaymentProvider {
-  readonly name: 'demo' | 'stripe';
+  readonly name: 'demo' | 'stripe' | 'off';
   createPayment(input: CreatePaymentInput): Promise<{ providerRef: string; clientSecret: string | null }>;
   refund(providerRef: string, amountCents: number): Promise<void>;
 }

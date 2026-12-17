@@ -121,7 +121,7 @@ export async function createPaymentIntent(ctx: Ctx, actor: Actor, input: Payment
       amount_cents: target.amountCents,
       currency: 'EUR',
       status: 'requires_confirmation',
-      provider: ctx.payments.name,
+      provider: ctx.payments.name === 'stripe' ? 'stripe' : 'demo',
       provider_ref: created.providerRef,
       idempotency_key: input.idempotencyKey,
       failure_reason: null,

@@ -106,7 +106,7 @@ export async function getRepair(ctx: Ctx, actor: Actor, repairId: string): Promi
     payments: payments.map(toPaymentDTO),
     documents: docs.map(toDocumentDTO),
     amountDueCents: due,
-    canPayInApp: due > 0 && r.status !== 'cancelled' && isOwner,
+    canPayInApp: due > 0 && r.status !== 'cancelled' && isOwner && ctx.payments.name !== 'off',
     pickup: {
       available: r.status === 'ready',
       code,
@@ -277,12 +277,16 @@ export async function applyRepairEvent(
     if (changeStatus) {
       patch.status = ev.status;
       patch.status_changed_at = ev.occurredAt;
+      // Le schede del gestionale collegate con il codice non hanno codice di
+      // ritiro in app: in negozio si ritira con la ricevuta.
       if (ev.status === 'ready') {
-        code = pickupCode();
         patch.ready_at = ev.occurredAt;
-        patch.pickup_code_hash = sha256(code);
-        patch.pickup_code_enc = ctx.cipher.encrypt(code);
         patch.pickup_reminder_sent_at = null;
+        if (!r.gestionale_ref.startsWith('gdb:')) {
+          code = pickupCode();
+          patch.pickup_code_hash = sha256(code);
+          patch.pickup_code_enc = ctx.cipher.encrypt(code);
+        }
       }
       if (ev.status === 'delivered' || ev.status === 'cancelled') {
         patch.completed_at = ev.occurredAt;
@@ -330,7 +334,11 @@ async function sideEffects(
         await notify(ctx, { ...base, type: 'repair.received' });
         break;
       case 'ready':
-        await notify(ctx, { ...base, type: 'repair.ready' });
+        await notify(ctx, {
+          ...base,
+          type: 'repair.ready',
+          ...(r.gestionale_ref.startsWith('gdb:') ? { params: { model, how: 'Porta con te la ricevuta.' } } : {}),
+        });
         break;
       case 'delivered':
         await onDelivered(ctx, r, device);

@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 import { formatRelative, routes } from '@bottega/shared';
-import { useMeta, useTickets } from '../../../lib/data';
+import { useFeatures, useMeta, useTickets } from '../../../lib/data';
 import { space } from '../../../theme/tokens';
 import { Button, Card, Empty, ErrorNote, Group, IconChevron, IconSpark, IconTile, ListRow, Loading, Pill, Screen, Section, Txt } from '../../../ui';
 
 export default function Assistenza() {
   const q = useTickets();
   const meta = useMeta();
+  const f = useFeatures();
   return (
     <Screen edges={['top']} title="Assistenza" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
+      {f.aiDiagnosis ? (
       <Card onPress={() => router.push(routes.diagnosis())} accessibilityHint="Apre la diagnosi guidata" style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
         <IconTile size={40}>
           <IconSpark size={22} />
@@ -22,12 +24,19 @@ export default function Assistenza() {
         </View>
         <IconChevron />
       </Card>
-      <Txt tone="secondary">Oppure scrivi al negozio: ti risponde un tecnico e ti avvisiamo con una notifica.</Txt>
-      <Button label="Nuova richiesta" onPress={() => router.push('/assistenza/nuovo')} />
+      ) : null}
+      {f.supportChat ? (
+        <>
+          <Txt tone="secondary">{f.aiDiagnosis ? 'Oppure scrivi' : 'Scrivi'} al negozio: ti risponde un tecnico e ti avvisiamo con una notifica.</Txt>
+          <Button label="Nuova richiesta" onPress={() => router.push('/assistenza/nuovo')} />
+        </>
+      ) : (
+        <Txt tone="secondary">Per domande, preventivi e appuntamenti chiamaci: ti risponde direttamente il negozio.</Txt>
+      )}
       {meta.data ? (
         <Button
           label={`Chiama ${meta.data.supportPhone}`}
-          variant="secondary"
+          variant={f.supportChat ? 'secondary' : 'primary'}
           onPress={() => Linking.openURL(`tel:${meta.data!.supportPhone.replace(/\s/g, '')}`)}
         />
       ) : null}

@@ -35,7 +35,16 @@ import type {
 export interface MetaDTO {
   apiVersion: string;
   demoMode: boolean;
-  paymentsMode: 'demo' | 'stripe';
+  paymentsMode: 'demo' | 'stripe' | 'off';
+  /** Funzioni attive su questo server: l'app nasconde le altre. */
+  features: {
+    bookings: boolean;
+    payments: boolean;
+    supportChat: boolean;
+    aiDiagnosis: boolean;
+    linkRepairByCode: boolean;
+    smsVerification: boolean;
+  };
   shopName: string;
   disclaimer: string;
   supportPhone: string;

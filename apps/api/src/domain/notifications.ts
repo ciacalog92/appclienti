@@ -71,7 +71,7 @@ const TEMPLATES: Record<NotificationType, (p: Params) => Template> = {
   'repair.ready': (p) => ({
     category: 'repairs',
     title: 'Il tuo dispositivo è pronto',
-    body: `${p.model} è pronto per il ritiro. Mostra il codice QR in negozio.`,
+    body: `${p.model} è pronto per il ritiro. ${p.how ?? 'Mostra il codice QR in negozio.'}`,
   }),
   'repair.pickup_reminder': (p) => ({
     category: 'repairs',

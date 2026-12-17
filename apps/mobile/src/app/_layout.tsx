@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '../lib/auth';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { configureForegroundPresentation } from '../lib/push';
 import { PushBridge } from '../lib/PushBridge';
+import { rememberLinkFromUrl } from '../lib/pendingLink';
 import { queryClient } from '../lib/query';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { palette } from '../theme/tokens';
@@ -16,6 +17,7 @@ import { palette } from '../theme/tokens';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
 configureForegroundPresentation();
+rememberLinkFromUrl();
 
 export default function RootLayout() {
   return (

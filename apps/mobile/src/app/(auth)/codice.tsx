@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { AuthResultDTO, OtpChallengeDTO, OtpChannel } from '@bottega/shared';
 import { errorMessage, post } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { useFeatures } from '../../lib/data';
 import { deviceInfo } from '../../lib/device';
 import { space } from '../../theme/tokens';
 import { Button, Choices, Field, Screen, Slip, Txt } from '../../ui';
@@ -10,6 +11,7 @@ import { Button, Choices, Field, Screen, Slip, Txt } from '../../ui';
 /** Accesso senza password: codice di 6 cifre via SMS o email. */
 export default function Codice() {
   const { signIn } = useAuth();
+  const features = useFeatures();
   const [channel, setChannel] = useState<OtpChannel>('email');
   const [destination, setDestination] = useState('');
   const [challenge, setChallenge] = useState<OtpChallengeDTO | null>(null);
@@ -46,18 +48,22 @@ export default function Codice() {
   if (!challenge)
     return (
       <Screen>
-        <Choices
-          label="Dove vuoi ricevere il codice?"
-          options={[
-            { value: 'email', label: 'Email' },
-            { value: 'sms', label: 'SMS' },
-          ]}
-          value={channel}
-          onChange={(v) => {
-            setChannel(v);
-            setDestination('');
-          }}
-        />
+        {features.smsVerification ? (
+          <Choices
+            label="Dove vuoi ricevere il codice?"
+            options={[
+              { value: 'email', label: 'Email' },
+              { value: 'sms', label: 'SMS' },
+            ]}
+            value={channel}
+            onChange={(v) => {
+              setChannel(v);
+              setDestination('');
+            }}
+          />
+        ) : (
+          <Txt tone="secondary">Ti mandiamo un codice via email: scrivi l’indirizzo con cui ti sei registrato.</Txt>
+        )}
         <Field
           label={channel === 'email' ? 'Email' : 'Numero di cellulare'}
           hint={channel === 'sms' ? 'Funziona con il numero verificato nel tuo profilo.' : undefined}

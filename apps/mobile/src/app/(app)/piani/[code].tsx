@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 import { BILLING_INTERVALS, BILLING_INTERVAL_LABELS, formatEuro, type BillingInterval, type PaymentIntentDTO, type SubscriptionDTO } from '@bottega/shared';
 import { errorMessage, post } from '../../../lib/api';
-import { useDevices, useMeta, usePlans } from '../../../lib/data';
+import { useDevices, useFeatures, useMeta, usePlans } from '../../../lib/data';
 import { refreshAfterChange } from '../../../lib/query';
 import { Button, Checkbox, Choices, Empty, ErrorNote, Loading, PlanCard, Screen, Step, Txt } from '../../../ui';
 
@@ -12,6 +13,7 @@ export default function Piano() {
   const plans = usePlans();
   const devices = useDevices();
   const meta = useMeta();
+  const features = useFeatures();
   const [interval, setBilling] = useState<BillingInterval>(params.interval === 'year' ? 'year' : 'month');
   const [selected, setSelected] = useState<string[]>([]);
   const [accepted, setAccepted] = useState(false);
@@ -41,6 +43,21 @@ export default function Piano() {
     setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= max ? (max === 1 ? [id] : cur) : [...cur, id]));
   const price = interval === 'month' ? plan.monthlyCents : plan.yearlyCents;
   const canBuy = selected.length > 0 && accepted && notInsurance && !!meta.data;
+
+  if (!features.payments) {
+    return (
+      <Screen
+        footer={
+          meta.data ? (
+            <Button label={`Chiama ${meta.data.supportPhone}`} onPress={() => Linking.openURL(`tel:${meta.data!.supportPhone.replace(/\s/g, '')}`)} />
+          ) : undefined
+        }
+      >
+        <PlanCard plan={plan} interval={interval} />
+        <Txt>Per ora il piano si attiva in negozio: portaci i dispositivi da proteggere e ti aiutiamo a scegliere.</Txt>
+      </Screen>
+    );
+  }
 
   return (
     <Screen

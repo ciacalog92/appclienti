@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { formatDate, formatDateTime, formatEuro, routes, type RepairDTO } from '@bottega/shared';
 import { del, errorMessage, put } from '../../../../lib/api';
-import { useRepair } from '../../../../lib/data';
+import { useFeatures, useRepair } from '../../../../lib/data';
 import { refreshAfterChange } from '../../../../lib/query';
 import { palette, space } from '../../../../theme/tokens';
 import {
@@ -28,6 +28,7 @@ import {
 export default function Riparazione() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useRepair(id);
+  const features = useFeatures();
   if (!q.data) return <ScreenState error={q.error} onRetry={() => q.refetch()} />;
   const r = q.data;
 
@@ -114,11 +115,13 @@ export default function Riparazione() {
         </Section>
       ) : null}
 
-      <Button
-        label="Scrivi al negozio su questa riparazione"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/assistenza/nuovo', params: { repairId: r.id, deviceId: r.device.id } })}
-      />
+      {features.supportChat ? (
+        <Button
+          label="Scrivi al negozio su questa riparazione"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/assistenza/nuovo', params: { repairId: r.id, deviceId: r.device.id } })}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -134,7 +137,16 @@ function Pickup({ repair: r }: { repair: RepairDTO }) {
       return refreshAfterChange();
     },
   });
-  if (!r.pickup.available || !r.pickup.code) return null;
+  if (!r.pickup.available) return null;
+  if (!r.pickup.code) {
+    return (
+      <Section title="Ritiro">
+        <Slip>
+          <Txt tone="ink">Per il ritiro porta con te la ricevuta che ti abbiamo dato in negozio.</Txt>
+        </Slip>
+      </Section>
+    );
+  }
 
   return (
     <Section title="Ritiro">

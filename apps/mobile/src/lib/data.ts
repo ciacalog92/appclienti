@@ -60,6 +60,13 @@ export const keys = {
 
 export const useMeta = () =>
   useQuery({ queryKey: keys.meta, queryFn: () => get<MetaDTO>('/meta', { auth: false }), staleTime: 10 * 60_000 });
+/** Funzioni attive sul server; con un server meno recente sono tutte attive. */
+export function useFeatures(): MetaDTO['features'] {
+  const meta = useMeta();
+  return (
+    meta.data?.features ?? { bookings: true, payments: true, supportChat: true, aiDiagnosis: true, linkRepairByCode: false, smsVerification: true }
+  );
+}
 export const useHome = () => useQuery({ queryKey: keys.home, queryFn: () => get<HomeDTO>('/home') });
 export const useDevices = () => useQuery({ queryKey: keys.devices, queryFn: () => get<DeviceDTO[]>('/devices') });
 export const useDevice = (id: string) =>

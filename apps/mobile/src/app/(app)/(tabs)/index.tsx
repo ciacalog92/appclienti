@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ComponentType } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { REPAIR_PROGRESS, formatDate, formatDateTime, formatTime, routes } from '@bottega/shared';
-import { useHome, useUnreadCount } from '../../../lib/data';
+import { useFeatures, useHome, useUnreadCount } from '../../../lib/data';
+import { takePendingLink } from '../../../lib/pendingLink';
 import { pushPermissionStatus, setupPush } from '../../../lib/push';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { palette, radius, space } from '../../../theme/tokens';
@@ -33,6 +34,10 @@ export default function Home() {
   const home = useHome();
   const unread = useUnreadCount();
   const h = home.data;
+  useEffect(() => {
+    const pending = takePendingLink();
+    if (pending) router.push({ pathname: '/collega', params: { c: pending } });
+  }, []);
 
   return (
     <Screen
@@ -199,12 +204,16 @@ function ActiveRepair({ repair }: { repair: Repair }) {
 }
 
 function QuickActions() {
-  const items: { label: string; Icon: ComponentType<{ size?: number; color?: string }>; to: string }[] = [
-    { label: 'Prenota', Icon: IconCalendar, to: routes.newBooking() },
-    { label: 'Diagnosi guidata', Icon: IconSpark, to: routes.diagnosis() },
-    { label: 'Scrivi al negozio', Icon: IconChat, to: '/assistenza/nuovo' },
+  const f = useFeatures();
+  const all: ({ label: string; Icon: ComponentType<{ size?: number; color?: string }>; to: string } | false)[] = [
+    f.linkRepairByCode && { label: 'Collega una riparazione', Icon: IconWrench, to: '/collega' },
+    f.bookings && { label: 'Prenota', Icon: IconCalendar, to: routes.newBooking() },
+    f.aiDiagnosis && { label: 'Diagnosi guidata', Icon: IconSpark, to: routes.diagnosis() },
+    f.supportChat && { label: 'Scrivi al negozio', Icon: IconChat, to: '/assistenza/nuovo' },
     { label: 'Documenti', Icon: IconDocument, to: routes.documents() },
+    !f.supportChat && { label: 'Piani di assistenza', Icon: IconShield, to: routes.plans() },
   ];
+  const items = all.filter((x): x is Exclude<typeof x, false> => !!x);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s + 2 }}>
       {items.map(({ label, Icon, to }) => (

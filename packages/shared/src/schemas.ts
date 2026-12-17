@@ -157,6 +157,10 @@ export const QuoteDecisionSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+/** Codice stampato sulla ricevuta del gestionale (8 caratteri, trattino facoltativo). */
+export const RepairLinkSchema = z.object({ code: z.string().trim().min(8).max(12) });
+export type RepairLinkInput = z.infer<typeof RepairLinkSchema>;
+
 export const DelegateSchema = z.object({
   name: trimmed(80),
 });

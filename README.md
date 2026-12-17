@@ -93,11 +93,12 @@ Da attivare e verificare, in quest'ordine:
 1. **Account sviluppatore** Apple e Google Play; `bundleIdentifier` e `package` in `apps/mobile/app.json`.
 2. **Push**: `npx eas-cli@latest init` (scrive `extra.eas.projectId`), chiave APNs e credenziali FCM su EAS, `PUSH_DRIVER=expo` sull'API.
 3. **Accesso con Apple e Google**: `APPLE_AUDIENCES` e `GOOGLE_CLIENT_IDS` sull'API, `extra.googleClientIds` nell'app.
-4. **SMS ed email** per i codici OTP: `OTP_WEBHOOK_URL` verso il fornitore scelto.
-5. **Gestionale**: `GESTIONALE_DRIVER=http`, URL, chiave e segreto HMAC condiviso.
+4. **Email** per i codici: `EMAIL_DRIVER=brevo` (funziona senza dominio, con un mittente verificato) o `resend` (serve un dominio), `EMAIL_API_KEY`, `EMAIL_FROM`. Gli SMS non sono ancora collegati.
+5. **Gestionale**: oggi `GESTIONALE_DRIVER=db` con `GESTIONALE_DB_URL`, `GESTIONALE_DB_ANON_KEY`, `GESTIONALE_APP_KEY`, `GESTIONALE_WEBHOOK_TOKEN` (vedi `docs/API.md`); in futuro `http` con un'API del gestionale firmata HMAC.
 6. **Stripe** (dopo la tua approvazione): verifica dell'account, Apple Pay e Google Pay, `@stripe/stripe-react-native` nell'app per il PaymentSheet, webhook firmato. Oggi il driver Stripe è uno scheletro che rifiuta ogni operazione.
 7. **Documenti legali**: privacy policy, termini, contratto dei piani di assistenza con recesso e rinnovo, registro dei consensi.
 8. **Assicurazione** (danni, furto, smarrimento): solo tramite compagnia o intermediario autorizzato, con contratto e IPID del partner. Il piano di assistenza del negozio resta un prodotto separato e non si chiama assicurazione.
-9. Segreti di produzione (`JWT_SECRET`, `DATA_ENCRYPTION_KEY`, ...) e `DEMO_MODE=false`: l'API rifiuta di partire in produzione senza.
+9. Segreti di produzione (`JWT_SECRET`, `DATA_ENCRYPTION_KEY`, ...) e `DEMO_MODE=false`: l'API rifiuta di partire in produzione senza, e rifiuta i motori demo (`PAYMENTS_DRIVER`, `AI_DRIVER`, `GESTIONALE_DRIVER`). Al lancio: `PAYMENTS_DRIVER=off`, `AI_DRIVER=off`.
+10. **App dal web**: lo stesso build (`scripts/build-vercel.mjs`) serve app e API; il manifest permette "Aggiungi alla schermata Home" su iPhone e Android.
 
 Rigenera le icone dal monogramma con `npm run icons -w @bottega/mobile`.

@@ -10,7 +10,7 @@ import {
   type SubscriptionDTO,
 } from '@bottega/shared';
 import { uuid } from '../lib/crypto';
-import { Conflict, NotFound, Validation } from '../lib/errors';
+import { Conflict, NotEnabled, NotFound, Validation } from '../lib/errors';
 import { addMonths, DAY } from '../lib/time';
 import type { PlanRow, SubscriptionRow } from '../infra/store/schema';
 import { audit } from './audit';
@@ -105,6 +105,7 @@ export async function subscribe(
   actor: Actor,
   input: SubscriptionCreateInput,
 ): Promise<{ subscription: SubscriptionDTO; payment: PaymentIntentDTO }> {
+  if (ctx.payments.name === 'off') throw NotEnabled('L’attivazione in app non è ancora disponibile: puoi attivare il piano in negozio.');
   if (input.acceptedTermsVersion !== ctx.config.TERMS_VERSION) {
     throw Conflict('Le condizioni sono state aggiornate: rileggile prima di confermare.');
   }

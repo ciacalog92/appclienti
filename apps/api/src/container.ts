@@ -10,6 +10,9 @@ import { LocalFileStorage } from './infra/files/local';
 import { MemoryFileStorage, SupabaseFileStorage, type FileStorage, type SupabaseStorageLike } from './infra/files/storage';
 import { DemoGestionale } from './infra/gestionale/demo';
 import { HttpGestionale } from './infra/gestionale/http';
+import { DbGestionale } from './infra/gestionale/db';
+import { EmailOtpSender } from './infra/otp/email';
+import { OffPaymentProvider } from './infra/payments/off';
 import { JwksIdentityVerifier } from './infra/identity/verifier';
 import { HttpOtpSender } from './infra/otp/http';
 import { MemoryOtpSender, type OtpSender } from './infra/otp/sender';
@@ -65,9 +68,16 @@ export async function buildContext(config: Config, overrides: Partial<Ctx> = {})
   const clock = overrides.clock ?? systemClock;
 
   let otp: OtpSender;
-  if (config.OTP_WEBHOOK_URL) otp = new HttpOtpSender(config.OTP_WEBHOOK_URL, config.gestionaleHmacSecret);
+  if (config.EMAIL_DRIVER) {
+    otp = new EmailOtpSender({
+      driver: config.EMAIL_DRIVER,
+      apiKey: required('EMAIL_API_KEY', config.EMAIL_API_KEY),
+      from: required('EMAIL_FROM', config.EMAIL_FROM),
+      fromName: config.EMAIL_FROM_NAME,
+    });
+  } else if (config.OTP_WEBHOOK_URL) otp = new HttpOtpSender(config.OTP_WEBHOOK_URL, config.gestionaleHmacSecret);
   else if (config.DEMO_MODE || config.NODE_ENV !== 'production') otp = new MemoryOtpSender((m) => log.info(m));
-  else throw new Error('OTP_WEBHOOK_URL obbligatorio in produzione: serve un servizio che consegni email e SMS');
+  else throw new Error('In produzione serve EMAIL_DRIVER (o OTP_WEBHOOK_URL) per inviare i codici');
 
   return {
     config,
@@ -77,13 +87,21 @@ export async function buildContext(config: Config, overrides: Partial<Ctx> = {})
     log,
     cipher: createCipher(config.dataEncryptionKey),
     push: config.PUSH_DRIVER === 'expo' ? new ExpoPushSender(config.EXPO_ACCESS_TOKEN) : new MemoryPushSender((m) => log.info(m)),
-    payments: config.PAYMENTS_DRIVER === 'stripe' ? new StripePaymentProvider() : new DemoPaymentProvider(),
+    payments:
+      config.PAYMENTS_DRIVER === 'stripe' ? new StripePaymentProvider() : config.PAYMENTS_DRIVER === 'off' ? new OffPaymentProvider() : new DemoPaymentProvider(),
     otp,
     identity: new JwksIdentityVerifier({ apple: config.APPLE_AUDIENCES, google: config.GOOGLE_CLIENT_IDS }),
     gestionale:
       config.GESTIONALE_DRIVER === 'http'
         ? new HttpGestionale(required('GESTIONALE_BASE_URL', config.GESTIONALE_BASE_URL), required('GESTIONALE_API_KEY', config.GESTIONALE_API_KEY), config.gestionaleHmacSecret)
-        : new DemoGestionale(store, clock),
+        : config.GESTIONALE_DRIVER === 'db'
+          ? new DbGestionale(
+              required('GESTIONALE_DB_URL', config.GESTIONALE_DB_URL),
+              required('GESTIONALE_DB_ANON_KEY', config.GESTIONALE_DB_ANON_KEY),
+              required('GESTIONALE_APP_KEY', config.GESTIONALE_APP_KEY),
+              (m, meta) => log.info(m, meta),
+            )
+          : new DemoGestionale(store, clock),
     ai:
       config.AI_DRIVER === 'anthropic'
         ? new ClaudeAiProvider(required('ANTHROPIC_API_KEY', config.ANTHROPIC_API_KEY), { fast: config.AI_MODEL_FAST, deep: config.AI_MODEL_DEEP })

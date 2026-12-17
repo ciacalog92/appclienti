@@ -61,7 +61,8 @@ nel portachiavi del telefono (Keychain/Keystore) e li invia come
 | GET / PATCH | `/bookings/:id` | `PATCH { slotId }` per spostare. Non si modifica a meno di 2 ore dall'appuntamento. |
 | POST | `/bookings/:id/cancel` | |
 | POST | `/bookings/:id/calendar-link` | Link firmato a un file `.ics`, valido 15 minuti. |
-| GET | `/repairs`, `/repairs/:id` | Timeline, preventivo corrente, pagamenti, documenti, importo dovuto, codice di ritiro (solo quando è pronta). |
+| GET | `/repairs`, `/repairs/:id` | Timeline, preventivo corrente, pagamenti, documenti, importo dovuto, codice di ritiro (solo quando è pronta). Con il gestionale su database rilegge prima le schede collegate (al massimo una volta al minuto). |
+| POST | `/repairs/link` | `{ code }`: collega la scheda del gestionale con il codice della ricevuta (`ABCD-2345`). `404` codice sconosciuto, `409` scheda già di un altro account, `429` dopo 10 codici sbagliati in un'ora. Solo se `features.linkRepairByCode`. |
 | POST | `/repairs/:id/quote/decision` | `{ quoteVersion, decision: approve\|reject, reason? }`. Se il negozio ha emesso una versione nuova risponde `409` con `currentVersion`. |
 | PUT / DELETE | `/repairs/:id/delegate` | Delega il ritiro a un'altra persona (`{ name }`). |
 
@@ -194,6 +195,28 @@ ripetuto restituisce la stessa risposta senza duplicare nulla.
 
 Gli aggiornamenti concorrenti sulla stessa pratica usano un numero di versione:
 in caso di conflitto l'API rilegge la pratica e riprova.
+
+## Gestionale su database (`GESTIONALE_DRIVER=db`)
+
+Il gestionale attuale è un sito statico che scrive nel suo progetto Supabase.
+L'API non ne usa la chiave service_role:
+
+- legge le schede con `POST <GESTIONALE_DB_URL>/rest/v1/rpc/app_riparazioni`
+  (chiave pubblica anon + `GESTIONALE_APP_KEY`, di cui il gestionale conserva
+  solo l'impronta SHA-256). La funzione restituisce id, numero, codice, tipo,
+  modello, stato, difetto, consegna prevista e la storia degli stati (stato e
+  data, senza email dello staff). Mai seriale, codice di sblocco, firma, note
+  interne o dati di cassa;
+- riceve `POST /v1/integrations/gestionale-db/schede` con
+  `Authorization: Bearer <GESTIONALE_WEBHOOK_TOKEN>` e corpo `{ "id": "<uuid scheda>" }`
+  dal trigger del gestionale (pg_net) quando una scheda cambia stato. L'avviso
+  porta solo l'id: l'API rilegge la scheda, quindi un avviso falso non cambia nulla.
+
+Stati: accettata → ricevuta, diagnosi → diagnosi, attesa_ricambi → attesa
+ricambio, in_lavorazione → in riparazione, pronta e non_riparabile → pronta
+(ritiro con la ricevuta, senza codice in app), consegnata → consegnata,
+annullata → annullata. Prenotazioni, chat e pagamenti in app risultano spenti
+(`GET /v1/meta` → `features`).
 
 ## Dall'API al gestionale — `<GESTIONALE_BASE_URL>/api/app/v1/...`
 

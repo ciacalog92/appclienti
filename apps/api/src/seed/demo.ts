@@ -60,7 +60,7 @@ const PRICE_LIST: Item[] = [
   ['W-BAT', 'watch', '*', 'battery', 'Sostituzione batteria', 'premium', 7900, 1440, 6],
 ];
 
-const LEGAL_NOTE =
+export const LEGAL_NOTE =
   'Piano di assistenza del negozio: non è una polizza assicurativa e non copre danni accidentali, furto o smarrimento. ' +
   'Recesso entro 14 giorni e disdetta in qualsiasi momento con effetto a fine periodo.';
 
@@ -73,7 +73,7 @@ const b = (code: string, label: string, detail: string, perYear: number | null =
 });
 
 /** Benefici: PROPOSTA da validare con il titolare. Prezzi: dal brief, annuale = 10 mensilità. */
-const PLANS = [
+export const PLANS: { code: string; name: string; tagline: string; monthly: number; devices: number; addon?: boolean; benefits: PlanBenefit[] }[] = [
   {
     code: 'base',
     name: 'Base',

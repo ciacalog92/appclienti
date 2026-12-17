@@ -1,3 +1,4 @@
+import { syncLinkedRepairs } from './gestionale-link';
 import { routes } from '@bottega/shared';
 import { DAY, HOUR } from '../lib/time';
 import type { GestionaleClient } from '../infra/gestionale/types';
@@ -99,6 +100,10 @@ export async function runAllJobs(ctx: Ctx) {
     subscriptions: await runSubscriptionJobs(ctx),
     expiredQuotes: await expireQuotes(ctx),
     outbox: await processOutbox(ctx),
+    gestionaleSync: await syncLinkedRepairs(ctx, {}).catch((err) => {
+      ctx.log.warn('Sincronizzazione con il gestionale non riuscita', { error: String(err) });
+      return -1;
+    }),
     purged: await purge(ctx),
   };
 }

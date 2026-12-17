@@ -17,8 +17,9 @@ import { recordInStorePayment } from '../../domain/payments';
 import { publishQuote } from '../../domain/quotes';
 import { applyRepairEvent, upsertRepairFromGestionale, verifyPickup } from '../../domain/repairs';
 import { postStaffMessage } from '../../domain/support';
+import { syncLinkedRepairs } from '../../domain/gestionale-link';
 import { canAccessDevice } from '../../domain/policy';
-import { uuid } from '../../lib/crypto';
+import { safeEqual, uuid } from '../../lib/crypto';
 import { BadRequest, Unauthorized } from '../../lib/errors';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifySignature } from '../../lib/signature';
 import { UniqueViolation } from '../../infra/store/types';
@@ -75,6 +76,22 @@ function idempotency(ctx: Ctx): MiddlewareHandler<AppEnv> {
 export function gestionaleRoutes(ctx: Ctx) {
   const r = new Hono<AppEnv>();
   r.use('/integrations/gestionale/*', verifyHmac(ctx), idempotency(ctx));
+
+  /*
+   * Avviso dal database del gestionale (trigger con pg_net): una scheda ha
+   * cambiato stato. Porta solo l'id; l'API rilegge la scheda con la sua chiave,
+   * quindi un avviso falso non può cambiare nulla.
+   */
+  r.post('/integrations/gestionale-db/schede', async (c) => {
+    const token = ctx.config.GESTIONALE_WEBHOOK_TOKEN;
+    const auth = c.req.header('authorization') ?? '';
+    if (!token || !safeEqual(auth, `Bearer ${token}`)) throw Unauthorized('Token non valido');
+    const input = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
+    const id = typeof input?.id === 'string' && /^[0-9a-f-]{36}$/i.test(input.id) ? input.id : null;
+    if (!id) throw BadRequest('id mancante');
+    const applied = await syncLinkedRepairs(ctx, { schedaIds: [id] });
+    return c.json({ ok: true, linked: applied > 0 }, 202);
+  });
   const base = '/integrations/gestionale';
 
   r.put(`${base}/repairs/:ref`, async (c) => {

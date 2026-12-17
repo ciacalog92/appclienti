@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { formatDate, formatEuro, formatShortDate, routes, type DeviceDTO } from '@bottega/shared';
 import { del, errorMessage, patch } from '../../../lib/api';
-import { useDevice } from '../../../lib/data';
+import { useDevice, useFeatures } from '../../../lib/data';
 import { confirm, notify } from '../../../lib/dialog';
 import { refreshAfterChange } from '../../../lib/query';
 import { palette, space } from '../../../theme/tokens';
@@ -13,6 +13,7 @@ import { Button, DocumentList, Empty, Field, Group, ListRow, Pill, Screen, Scree
 export default function Passaporto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useDevice(id);
+  const features = useFeatures();
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState('');
 
@@ -42,9 +43,9 @@ export default function Passaporto() {
       <View style={{ gap: space.m }}>
         {d.activeRepairId ? (
           <Button label="Segui la riparazione in corso" onPress={() => router.push(routes.repair(d.activeRepairId!))} />
-        ) : (
+        ) : features.bookings ? (
           <Button label="Prenota una riparazione" onPress={() => router.push({ pathname: '/prenota', params: { deviceId: d.id } })} />
-        )}
+        ) : null}
       </View>
 
       <Section title="Garanzie">

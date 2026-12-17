@@ -7,14 +7,16 @@ import {
   DeviceUpdateSchema,
   EstimateQuerySchema,
   QuoteDecisionSchema,
+  RepairLinkSchema,
   SlotsQuerySchema,
 } from '@bottega/shared';
 import * as bookings from '../../domain/bookings';
 import type { Ctx } from '../../domain/context';
 import * as devices from '../../domain/devices';
+import { linkRepair, syncForUser } from '../../domain/gestionale-link';
 import { decideQuote } from '../../domain/quotes';
 import * as repairs from '../../domain/repairs';
-import { actorOf, body, parse, requireAuth, type AppEnv } from '../helpers';
+import { actorOf, body, parse, rateLimit, requireAuth, type AppEnv } from '../helpers';
 
 export function serviceRoutes(ctx: Ctx) {
   const r = new Hono<AppEnv>();
@@ -45,8 +47,16 @@ export function serviceRoutes(ctx: Ctx) {
   r.post('/bookings/:id/cancel', async (c) => c.json(await bookings.cancelBooking(ctx, actorOf(c), c.req.param('id'))));
   r.post('/bookings/:id/calendar-link', async (c) => c.json(await bookings.calendarLink(ctx, actorOf(c), c.req.param('id'))));
 
-  r.get('/repairs', async (c) => c.json(await repairs.listRepairs(ctx, actorOf(c))));
-  r.get('/repairs/:id', async (c) => c.json(await repairs.getRepair(ctx, actorOf(c), c.req.param('id'))));
+  r.get('/repairs', async (c) => {
+    await syncForUser(ctx, actorOf(c).userId);
+    return c.json(await repairs.listRepairs(ctx, actorOf(c)));
+  });
+  const linkLimit = rateLimit({ name: 'repair-link', max: 20, windowMs: 60 * 60_000, trustProxy: ctx.config.TRUST_PROXY, now: () => ctx.clock.now().getTime() });
+  r.post('/repairs/link', linkLimit, async (c) => c.json(await linkRepair(ctx, actorOf(c), (await body(c, RepairLinkSchema)).code)));
+  r.get('/repairs/:id', async (c) => {
+    await syncForUser(ctx, actorOf(c).userId);
+    return c.json(await repairs.getRepair(ctx, actorOf(c), c.req.param('id')));
+  });
   r.post('/repairs/:id/quote/decision', async (c) => c.json(await decideQuote(ctx, actorOf(c), c.req.param('id'), await body(c, QuoteDecisionSchema))));
   r.put('/repairs/:id/delegate', async (c) => c.json(await repairs.setDelegate(ctx, actorOf(c), c.req.param('id'), (await body(c, DelegateSchema)).name)));
   r.delete('/repairs/:id/delegate', async (c) => c.json(await repairs.setDelegate(ctx, actorOf(c), c.req.param('id'), null)));

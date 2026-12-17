@@ -13,6 +13,18 @@ import { actorOf, requireAuth, type AppEnv } from '../helpers';
 export const DISCLAIMER =
   'Bottega Tech è un negozio indipendente di riparazioni a Siena. Non è un centro di assistenza autorizzato Apple.';
 
+export function features(ctx: Ctx): MetaDTO['features'] {
+  const dbGestionale = ctx.gestionale.name === 'db';
+  return {
+    bookings: !dbGestionale,
+    payments: ctx.payments.name !== 'off',
+    supportChat: !dbGestionale,
+    aiDiagnosis: ctx.config.AI_DRIVER !== 'off',
+    linkRepairByCode: typeof ctx.gestionale.findSchede === 'function',
+    smsVerification: !ctx.config.EMAIL_DRIVER,
+  };
+}
+
 export function systemRoutes(ctx: Ctx) {
   const r = new Hono<AppEnv>();
 
@@ -21,6 +33,7 @@ export function systemRoutes(ctx: Ctx) {
       apiVersion: '1.0.0',
       demoMode: ctx.config.DEMO_MODE,
       paymentsMode: ctx.payments.name,
+      features: features(ctx),
       shopName: 'Bottega Tech',
       disclaimer: DISCLAIMER,
       supportPhone: ctx.config.SUPPORT_PHONE,

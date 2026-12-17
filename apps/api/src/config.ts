@@ -21,12 +21,23 @@ const EnvSchema = z.object({
   POCKETBASE_SUPERUSER_PASSWORD: z.string().optional(),
   PUSH_DRIVER: z.enum(['memory', 'expo']).default('memory'),
   EXPO_ACCESS_TOKEN: z.string().optional(),
-  PAYMENTS_DRIVER: z.enum(['demo', 'stripe']).default('demo'),
-  GESTIONALE_DRIVER: z.enum(['demo', 'http']).default('demo'),
+  /** `off`: piani visibili ma attivazione solo in negozio, nessun pagamento in app. */
+  PAYMENTS_DRIVER: z.enum(['demo', 'stripe', 'off']).default('demo'),
+  /** `db`: il gestionale attuale (sito statico + Supabase), letto con una chiave dedicata. */
+  GESTIONALE_DRIVER: z.enum(['demo', 'http', 'db']).default('demo'),
+  GESTIONALE_DB_URL: z.url().optional(),
+  GESTIONALE_DB_ANON_KEY: z.string().optional(),
+  GESTIONALE_APP_KEY: z.string().min(32).optional(),
+  GESTIONALE_WEBHOOK_TOKEN: z.string().min(32).optional(),
   GESTIONALE_BASE_URL: z.string().optional(),
   GESTIONALE_API_KEY: z.string().optional(),
   GESTIONALE_HMAC_SECRET: z.string().min(32).optional(),
   OTP_WEBHOOK_URL: z.url().optional(),
+  /** Invio email dei codici. Brevo funziona anche senza dominio (mittente verificato). */
+  EMAIL_DRIVER: z.enum(['brevo', 'resend']).optional(),
+  EMAIL_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.email().optional(),
+  EMAIL_FROM_NAME: z.string().default('Bottega Tech'),
   FILES_DIR: z.string().default('./data/files'),
   JWT_SECRET: z.string().min(32).optional(),
   DATA_ENCRYPTION_KEY: z.string().optional(),
@@ -43,7 +54,7 @@ const EnvSchema = z.object({
   SUPPORT_PHONE: z.string().default('+39 0577 000000'),
   SHOP_WARRANTY_MONTHS: z.coerce.number().int().default(12),
   /** Diagnosi AI: `anthropic` usa Claude dal server; `demo` un motore simulato senza rete. */
-  AI_DRIVER: z.enum(['demo', 'anthropic']).default('demo'),
+  AI_DRIVER: z.enum(['demo', 'anthropic', 'off']).default('demo'),
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Modello economico: classificazione e casi semplici. */
   AI_MODEL_FAST: z.string().default('claude-haiku-5-5'),
@@ -92,6 +103,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
   if (parsed.PAYMENTS_DRIVER === 'stripe' && parsed.DEMO_MODE) {
     throw new Error('Pagamenti reali e modalità demo non possono convivere');
+  }
+  if (parsed.NODE_ENV === 'production' && !parsed.DEMO_MODE) {
+    if (parsed.PAYMENTS_DRIVER === 'demo') throw new Error('In produzione PAYMENTS_DRIVER deve essere stripe oppure off');
+    if (parsed.AI_DRIVER === 'demo') throw new Error('In produzione AI_DRIVER deve essere anthropic oppure off');
+    if (parsed.GESTIONALE_DRIVER === 'demo') throw new Error('In produzione GESTIONALE_DRIVER deve essere http oppure db');
   }
   return {
     ...parsed,

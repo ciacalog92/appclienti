@@ -5,7 +5,7 @@ import { routes } from '@bottega/shared';
 import { errorMessage } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { APP_VERSION } from '../../../lib/config';
-import { useMeta } from '../../../lib/data';
+import { useFeatures, useMeta } from '../../../lib/data';
 import { confirm } from '../../../lib/dialog';
 import { palette, space } from '../../../theme/tokens';
 import {
@@ -32,6 +32,7 @@ type Link = { title: string; subtitle?: string; to: string; Icon: Icon };
 export default function Profilo() {
   const { user, signOut, signOutEverywhere } = useAuth();
   const meta = useMeta();
+  const features = useFeatures();
   const [error, setError] = useState<string | null>(null);
   if (!user) return null;
 
@@ -50,12 +51,16 @@ export default function Profilo() {
   ];
   const settings: Link[] = [
     { title: 'Accessibilità', subtitle: user.seniorMode ? 'Testo grande attivo' : 'Testo e pulsanti più grandi', to: '/impostazioni/accessibilita', Icon: IconText },
-    {
-      title: 'Numero di telefono',
-      subtitle: user.phone ? (user.phoneVerified ? `${user.phone}, verificato` : `${user.phone}, da verificare`) : 'Da aggiungere',
-      to: '/impostazioni/telefono',
-      Icon: IconPhone,
-    },
+    ...(features.smsVerification
+      ? [
+          {
+            title: 'Numero di telefono',
+            subtitle: user.phone ? (user.phoneVerified ? `${user.phone}, verificato` : `${user.phone}, da verificare`) : 'Da aggiungere',
+            to: '/impostazioni/telefono',
+            Icon: IconPhone,
+          },
+        ]
+      : []),
     { title: 'Privacy e consensi', to: routes.privacy(), Icon: IconLock },
     { title: 'Sessioni attive', subtitle: 'Dove hai effettuato l’accesso', to: '/impostazioni/sessioni', Icon: IconDevice },
   ];

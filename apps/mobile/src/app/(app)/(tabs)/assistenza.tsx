@@ -1,15 +1,28 @@
 import { router } from 'expo-router';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import { formatRelative, routes } from '@bottega/shared';
 import { useMeta, useTickets } from '../../../lib/data';
-import { Button, Empty, ErrorNote, Group, ListRow, Loading, Pill, Screen, Section, Txt } from '../../../ui';
+import { space } from '../../../theme/tokens';
+import { Button, Card, Empty, ErrorNote, Group, IconChevron, IconSpark, IconTile, ListRow, Loading, Pill, Screen, Section, Txt } from '../../../ui';
 
 export default function Assistenza() {
   const q = useTickets();
   const meta = useMeta();
   return (
     <Screen edges={['top']} title="Assistenza" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
-      <Txt tone="secondary">Scrivi al negozio: ti risponde un tecnico e ti avvisiamo con una notifica.</Txt>
+      <Card onPress={() => router.push(routes.diagnosis())} accessibilityHint="Apre la diagnosi guidata" style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+        <IconTile size={40}>
+          <IconSpark size={22} />
+        </IconTile>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt weight="600">Diagnosi guidata</Txt>
+          <Txt variant="small" tone="secondary">
+            Tre domande per capire che cosa ha il dispositivo e quanto costa ripararlo.
+          </Txt>
+        </View>
+        <IconChevron />
+      </Card>
+      <Txt tone="secondary">Oppure scrivi al negozio: ti risponde un tecnico e ti avvisiamo con una notifica.</Txt>
       <Button label="Nuova richiesta" onPress={() => router.push('/assistenza/nuovo')} />
       {meta.data ? (
         <Button

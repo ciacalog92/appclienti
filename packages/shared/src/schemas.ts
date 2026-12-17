@@ -15,6 +15,7 @@ import {
   SERVICE_MODES,
   TICKET_CATEGORIES,
   DOCUMENT_KINDS,
+  DIAGNOSIS_ANSWERS,
 } from './enums';
 
 /**
@@ -186,6 +187,18 @@ export const TicketCreateSchema = z.object({
 export const TicketMessageSchema = z.object({ body: trimmed(4000) });
 export const TicketRatingSchema = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().max(500).optional() });
 
+export const DiagnosisStartSchema = z.object({
+  deviceId: id,
+  description: z.string().trim().min(5, 'Descrivi il problema in poche parole').max(1000),
+});
+
+export const DiagnosisAnswersSchema = z.object({
+  answers: z
+    .array(z.object({ questionId: z.string().regex(/^[a-z0-9_]{1,40}$/), answer: z.enum(DIAGNOSIS_ANSWERS) }))
+    .min(1)
+    .max(12),
+});
+
 export const ConsentUpdateSchema = z.object({
   kind: z.enum(CONSENT_KINDS),
   granted: z.boolean(),
@@ -326,6 +339,8 @@ export type QuoteDecisionInput = z.infer<typeof QuoteDecisionSchema>;
 export type PaymentIntentInput = z.infer<typeof PaymentIntentSchema>;
 export type SubscriptionCreateInput = z.infer<typeof SubscriptionCreateSchema>;
 export type TicketCreateInput = z.infer<typeof TicketCreateSchema>;
+export type DiagnosisStartInput = z.infer<typeof DiagnosisStartSchema>;
+export type DiagnosisAnswersInput = z.infer<typeof DiagnosisAnswersSchema>;
 export type ConsentUpdateInput = z.infer<typeof ConsentUpdateSchema>;
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateSchema>;
 export type GestionaleRepairUpsert = z.infer<typeof GestionaleRepairUpsertSchema>;

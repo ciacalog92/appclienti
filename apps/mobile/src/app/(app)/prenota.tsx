@@ -24,12 +24,14 @@ import { Button, Choices, ErrorNote, EstimateSlip, Field, Loading, Screen, Slip,
  * listino, sede e modalità, giorno e ora reali dal gestionale, riepilogo.
  */
 export default function Prenota() {
-  const params = useLocalSearchParams<{ deviceId?: string }>();
+  const params = useLocalSearchParams<{ deviceId?: string; problem?: string; description?: string }>();
   const devices = useDevices();
   const locations = useLocations();
   const [deviceId, setDeviceId] = useState<string | null>(params.deviceId ?? null);
-  const [problem, setProblem] = useState<ProblemCategory | null>(null);
-  const [description, setDescription] = useState('');
+  const [problem, setProblem] = useState<ProblemCategory | null>(
+    PROBLEM_CATEGORIES.includes(params.problem as ProblemCategory) ? (params.problem as ProblemCategory) : null,
+  );
+  const [description, setDescription] = useState(typeof params.description === 'string' ? params.description.slice(0, 1000) : '');
   const [locationId, setLocationId] = useState<string | null>(null);
   const [mode, setMode] = useState<ServiceMode>('in_store');
   const [slotId, setSlotId] = useState<string | null>(null);

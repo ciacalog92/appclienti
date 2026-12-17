@@ -19,6 +19,9 @@ import type {
   SubscriptionStatus,
   TicketCategory,
   TicketStatus,
+  DiagnosisAnswer,
+  DiagnosisStatus,
+  Likelihood,
 } from './enums';
 
 /**
@@ -378,6 +381,53 @@ export interface HomeDTO {
 export interface Paginated<T> {
   items: T[];
   nextCursor: string | null;
+}
+
+export interface DiagnosisQuestionDTO {
+  id: string;
+  text: string;
+  /** Come fare il test, in parole semplici. */
+  how: string | null;
+  answer: DiagnosisAnswer | null;
+}
+
+export interface DiagnosisCauseDTO {
+  title: string;
+  explanation: string;
+  likelihood: Likelihood;
+  likelihoodLabel: string;
+}
+
+export interface DiagnosisResultDTO {
+  summary: string;
+  causes: DiagnosisCauseDTO[];
+  /** Cose sicure che il cliente può provare da solo. */
+  tips: string[];
+  safetyWarning: string | null;
+  /** 0-100. Sotto la soglia la diagnosi passa a un tecnico. */
+  confidencePct: number;
+  confidenceLabel: string;
+  needsShopCheck: boolean;
+  /** Prezzi solo dal listino del negozio, mai dal modello. */
+  estimate: PriceEstimateDTO | null;
+  nextStep: 'book' | 'handoff';
+}
+
+export interface DiagnosisDTO {
+  id: string;
+  status: DiagnosisStatus;
+  device: { id: string; model: string; category: DeviceCategory };
+  description: string;
+  problemCategory: ProblemCategory | null;
+  problemLabel: string | null;
+  questions: DiagnosisQuestionDTO[];
+  result: DiagnosisResultDTO | null;
+  /** Testo AI Act da mostrare sempre accanto al risultato. */
+  disclosure: string;
+  /** true quando risponde il motore simulato della demo, non un modello vero. */
+  simulated: boolean;
+  ticketId: string | null;
+  createdAt: string;
 }
 
 export interface ApiErrorDTO {

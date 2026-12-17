@@ -15,7 +15,7 @@ export function EstimateSlip({ estimate }: { estimate: PriceEstimateDTO }) {
             <View key={`${o.tier}-${i}`} style={{ paddingVertical: space.xs }}>
               <SlipRow
                 label={o.tierLabel ? `${o.repairType}, ricambio ${o.tierLabel}` : o.repairType}
-                hint={[o.tierDescription, `circa ${formatDuration(o.durationMinutes)}`, `garanzia ${o.warrantyMonths} mesi`].filter(Boolean).join('. ')}
+                hint={[o.tierDescription?.replace(/\.$/, ''), `circa ${formatDuration(o.durationMinutes)}`, `garanzia ${o.warrantyMonths} mesi`].filter(Boolean).join('. ')}
                 value={formatEuro(o.priceCents)}
               />
               {o.isDowngrade ? (

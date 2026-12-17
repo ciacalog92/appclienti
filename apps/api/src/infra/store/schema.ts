@@ -23,11 +23,14 @@ import {
   SUBSCRIPTION_STATUSES,
   TICKET_CATEGORIES,
   TICKET_STATUSES,
+  DIAGNOSIS_STATUSES,
+  type DiagnosisAnswer,
+  type Likelihood,
   type ServiceMode,
 } from '@bottega/shared';
 
 /**
- * Definizione unica delle tabelle usate dall'API (Fase 1).
+ * Definizione unica delle tabelle usate dall'API (Fase 1 e Fase 2).
  * - L'adapter in memoria la usa per i vincoli di unicità.
  * - Gli adapter Supabase e PocketBase la usano per normalizzare date e null.
  * - `scripts/generate-pocketbase-schema.ts` ne ricava le collection PocketBase.
@@ -82,6 +85,23 @@ export interface PlanBenefit {
   detail: string;
   perYear: number | null;
   capCents: number | null;
+}
+
+/** Domanda del test guidato salvata con la diagnosi (testo fisso lato server). */
+export interface DiagnosisQuestion {
+  id: string;
+  text: string;
+  how: string | null;
+  answer: DiagnosisAnswer | null;
+}
+
+/** Risultato validato del modello: nessun prezzo, solo testo e confidenza. */
+export interface DiagnosisResult {
+  summary: string;
+  causes: { title: string; explanation: string; likelihood: Likelihood }[];
+  tips: string[];
+  safetyWarning: string | null;
+  needsShopCheck: boolean;
 }
 
 export const SCHEMA = {
@@ -491,7 +511,27 @@ export const SCHEMA = {
     },
     [['scope', 'key']],
   ),
+  /* ---------------- Fase 2 (migrazione 0002) ---------------- */
+  diagnosis_sessions: table({
+    id: c.uuid(),
+    user_id: c.uuid(),
+    device_id: c.uuid(),
+    description: c.text(),
+    problem_category: n(c.oneOf(PROBLEM_CATEGORIES)),
+    status: c.oneOf(DIAGNOSIS_STATUSES),
+    complexity: n(c.oneOf(['simple', 'complex'] as const)),
+    questions: c.json<DiagnosisQuestion[]>(),
+    result: n(c.json<DiagnosisResult>()),
+    confidence_pct: n(c.int()),
+    engine: c.text(),
+    ticket_id: n(c.uuid()),
+    created_at: c.timestamp(),
+    updated_at: c.timestamp(),
+  }),
 };
+
+/** Tabelle introdotte dalla Fase 2: finiscono in `0002_fase2.sql`, non nella migrazione iniziale. */
+export const PHASE_2_TABLES: readonly string[] = ['diagnosis_sessions'];
 
 type ColValue<C> = C extends Col<infer T, infer N> ? (N extends true ? T | null : T) : never;
 type RowOf<D> = D extends TableDef<infer C> ? { [K in keyof C]: ColValue<C[K]> } : never;
@@ -527,5 +567,6 @@ export type ConsentRow = Row<'consents'>;
 export type DocumentRow = Row<'documents'>;
 export type AuditRow = Row<'audit_log'>;
 export type OutboxRow = Row<'outbox'>;
+export type DiagnosisRow = Row<'diagnosis_sessions'>;
 
 export const TABLE_NAMES = Object.keys(SCHEMA) as TableName[];

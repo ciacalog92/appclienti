@@ -1,4 +1,5 @@
 import type { Config } from '../config';
+import type { AiProvider } from '../infra/ai/types';
 import type { Cipher } from '../lib/crypto';
 import type { Clock } from '../lib/time';
 import type { FileStorage } from '../infra/files/storage';
@@ -28,6 +29,7 @@ export interface Ctx {
   gestionale: GestionaleClient;
   cipher: Cipher;
   log: Logger;
+  ai: AiProvider;
 }
 
 /** Utente autenticato che esegue la richiesta. */

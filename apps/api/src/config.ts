@@ -42,6 +42,15 @@ const EnvSchema = z.object({
   TERMS_VERSION: z.string().default('2026-12'),
   SUPPORT_PHONE: z.string().default('+39 0577 000000'),
   SHOP_WARRANTY_MONTHS: z.coerce.number().int().default(12),
+  /** Diagnosi AI: `anthropic` usa Claude dal server; `demo` un motore simulato senza rete. */
+  AI_DRIVER: z.enum(['demo', 'anthropic']).default('demo'),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  /** Modello economico: classificazione e casi semplici. */
+  AI_MODEL_FAST: z.string().default('claude-haiku-5-5'),
+  /** Modello superiore: casi complessi. */
+  AI_MODEL_DEEP: z.string().default('claude-opus-5-5'),
+  /** Sotto questa confidenza (0-100) la diagnosi passa a un tecnico. */
+  AI_CONFIDENCE_THRESHOLD: z.coerce.number().int().min(0).max(100).default(60),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

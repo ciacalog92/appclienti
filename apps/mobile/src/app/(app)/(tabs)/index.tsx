@@ -16,6 +16,7 @@ import {
   IconChevron,
   IconDocument,
   IconShield,
+  IconSpark,
   IconTile,
   IconWrench,
   Loading,
@@ -200,9 +201,9 @@ function ActiveRepair({ repair }: { repair: Repair }) {
 function QuickActions() {
   const items: { label: string; Icon: ComponentType<{ size?: number; color?: string }>; to: string }[] = [
     { label: 'Prenota', Icon: IconCalendar, to: routes.newBooking() },
+    { label: 'Diagnosi guidata', Icon: IconSpark, to: routes.diagnosis() },
     { label: 'Scrivi al negozio', Icon: IconChat, to: '/assistenza/nuovo' },
     { label: 'Documenti', Icon: IconDocument, to: routes.documents() },
-    { label: 'Piani', Icon: IconShield, to: routes.plans() },
   ];
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s + 2 }}>

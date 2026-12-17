@@ -24,6 +24,8 @@ export const routes = {
   support: () => '/assistenza',
   ticket: (id: string) => `/assistenza/${id}`,
   privacy: () => '/impostazioni/privacy',
+  diagnosis: () => '/diagnosi',
+  diagnosisSession: (id: string) => `/diagnosi/${id}`,
 } as const;
 
 export const ALLOWED_ROUTE_PATTERNS: readonly RegExp[] = [
@@ -41,6 +43,8 @@ export const ALLOWED_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/assistenza$/,
   new RegExp(`^/assistenza/${ID}$`),
   /^\/impostazioni\/privacy$/,
+  /^\/diagnosi$/,
+  new RegExp(`^/diagnosi/${ID}$`),
 ];
 
 export function isAllowedRoute(path: string): boolean {

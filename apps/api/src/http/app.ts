@@ -13,6 +13,7 @@ import { commerceRoutes } from './routes/commerce';
 import { gestionaleRoutes } from './routes/gestionale';
 import { serviceRoutes } from './routes/service';
 import { supportRoutes } from './routes/support';
+import { diagnosisRoutes } from './routes/diagnosis';
 import { systemRoutes } from './routes/system';
 
 export function createApp(ctx: Ctx) {
@@ -50,7 +51,7 @@ export function createApp(ctx: Ctx) {
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Risorsa inesistente' } }, 404));
 
   app.get('/health', (c) => c.json({ ok: true, store: ctx.store.driver }));
-  for (const routes of [systemRoutes, authRoutes, accountRoutes, serviceRoutes, commerceRoutes, supportRoutes, gestionaleRoutes]) {
+  for (const routes of [systemRoutes, authRoutes, accountRoutes, serviceRoutes, commerceRoutes, supportRoutes, diagnosisRoutes, gestionaleRoutes]) {
     app.route('/v1', routes(ctx));
   }
   return app;

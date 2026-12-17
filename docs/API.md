@@ -97,6 +97,19 @@ protetta contro i doppioni (un pagamento riuscito si registra una volta sola).
 | GET | `/tickets/:id` | Messaggi. |
 | POST | `/tickets/:id/messages`, `/tickets/:id/rating` | |
 
+### Diagnosi guidata con AI (Fase 2)
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| GET | `/diagnosis` | Ultime 20 diagnosi del cliente. |
+| POST | `/diagnosis` | `{ deviceId, description }`. Serve il consenso `ai_processing` (altrimenti 403 con `details.consent`). Classifica col modello economico e restituisce 3 test guidati scritti dal negozio. Massimo 10 al giorno. |
+| GET | `/diagnosis/:id` | |
+| POST | `/diagnosis/:id/answers` | `{ answers: [{ questionId, answer: yes/no/unsure }] }`, tutte le domande. Restituisce `result` con cause, prove sicure, confidenza, avviso di sicurezza, stima **dal listino** e `nextStep` (`book` o `handoff` sotto soglia). |
+| POST | `/diagnosis/:id/handoff` | Apre una chat con il negozio con il riepilogo; idempotente. |
+
+`disclosure` va mostrato sempre accanto al risultato ("Risposta generata con
+AI", AI Act art. 50); `simulated: true` indica il motore di prova della demo.
+
 Payload delle push: titolo e testo già ripuliti dal server (mai seriale,
 IMEI, codici di ritiro o di sblocco) e `data = { notificationId, type, deepLink }`.
 L'app apre `deepLink` solo se corrisponde a un percorso in elenco

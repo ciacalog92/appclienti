@@ -4516,5 +4516,205 @@
     "indexes": [
       "CREATE UNIQUE INDEX `idx_bt_idempotency_keys_scope_key` ON `bt_idempotency_keys` (`scope`, `key`)"
     ]
+  },
+  {
+    "id": "pbc_bt_diagnosis_sessions",
+    "name": "bt_diagnosis_sessions",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_diagnosis_sessions_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_diagnosis_sessions_user_id",
+        "name": "user_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_users",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_diagnosis_sessions_device_id",
+        "name": "device_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_devices",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_diagnosis_sessions_description",
+        "name": "description",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_diagnosis_sessions_problem_category",
+        "name": "problem_category",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "screen",
+          "battery",
+          "charging",
+          "camera",
+          "audio",
+          "buttons",
+          "water",
+          "software",
+          "connectivity",
+          "other"
+        ]
+      },
+      {
+        "id": "f_diagnosis_sessions_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "questions",
+          "done",
+          "handoff"
+        ]
+      },
+      {
+        "id": "f_diagnosis_sessions_complexity",
+        "name": "complexity",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "simple",
+          "complex"
+        ]
+      },
+      {
+        "id": "f_diagnosis_sessions_questions",
+        "name": "questions",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_diagnosis_sessions_result",
+        "name": "result",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_diagnosis_sessions_confidence_pct",
+        "name": "confidence_pct",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_diagnosis_sessions_engine",
+        "name": "engine",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_diagnosis_sessions_ticket_id",
+        "name": "ticket_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": false,
+        "collectionId": "pbc_bt_support_tickets",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_diagnosis_sessions_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_diagnosis_sessions_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_diagnosis_sessions_user_id_created_at` ON `bt_diagnosis_sessions` (`user_id`, `created_at`)"
+    ]
   }
 ]

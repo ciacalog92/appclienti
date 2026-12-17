@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import PocketBase from 'pocketbase';
 import type { Config } from './config';
 import { createCipher } from './lib/crypto';
+import { ClaudeAiProvider } from './infra/ai/claude';
+import { DemoAiProvider } from './infra/ai/demo';
 import { systemClock } from './lib/time';
 import type { Ctx, Logger } from './domain/context';
 import { LocalFileStorage } from './infra/files/local';
@@ -82,6 +84,10 @@ export async function buildContext(config: Config, overrides: Partial<Ctx> = {})
       config.GESTIONALE_DRIVER === 'http'
         ? new HttpGestionale(required('GESTIONALE_BASE_URL', config.GESTIONALE_BASE_URL), required('GESTIONALE_API_KEY', config.GESTIONALE_API_KEY), config.gestionaleHmacSecret)
         : new DemoGestionale(store, clock),
+    ai:
+      config.AI_DRIVER === 'anthropic'
+        ? new ClaudeAiProvider(required('ANTHROPIC_API_KEY', config.ANTHROPIC_API_KEY), { fast: config.AI_MODEL_FAST, deep: config.AI_MODEL_DEEP })
+        : new DemoAiProvider(),
     ...overrides,
   };
 }

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type {
   BookingDTO,
   ConsentDTO,
+  DiagnosisDTO,
   DeviceDTO,
   DevicePassportDTO,
   DocumentDTO,
@@ -49,6 +50,8 @@ export const keys = {
   ticket: (id: string) => ['tickets', id] as const,
   consents: ['consents'] as const,
   sessions: ['sessions'] as const,
+  diagnoses: ['diagnoses'] as const,
+  diagnosis: (id: string) => ['diagnoses', id] as const,
 };
 
 export const useMeta = () =>
@@ -101,3 +104,5 @@ export const useTicket = (id: string) =>
   useQuery({ queryKey: keys.ticket(id), queryFn: () => get<TicketDetailDTO>(`/tickets/${id}`), refetchInterval: 15_000 });
 export const useConsents = () => useQuery({ queryKey: keys.consents, queryFn: () => get<ConsentDTO[]>('/me/consents') });
 export const useSessions = () => useQuery({ queryKey: keys.sessions, queryFn: () => get<SessionDTO[]>('/auth/sessions') });
+export const useDiagnoses = () => useQuery({ queryKey: keys.diagnoses, queryFn: () => get<DiagnosisDTO[]>('/diagnosis') });
+export const useDiagnosis = (id: string) => useQuery({ queryKey: keys.diagnosis(id), queryFn: () => get<DiagnosisDTO>(`/diagnosis/${id}`) });

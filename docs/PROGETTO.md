@@ -69,7 +69,7 @@ flowchart LR
 | `OtpSender` | Log + codice mostrato solo in demo | Email transazionale + SMS (es. provider italiano) |
 | `IdentityVerifier` | — | Apple e Google: verifica `id_token` su JWKS ufficiali |
 | `GestionaleClient` | Simulatore (slot, conferme) | HTTP verso API gestionale |
-| `AiProvider` | — | Fase 2, solo lato server |
+| `AiProvider` | Motore simulato a regole (etichettato come prova) | Claude via API Anthropic, solo lato server: modello economico per classificazione e casi semplici, superiore per i casi complessi |
 
 ### 1.3 Perché un'API propria e non l'app collegata direttamente a Supabase
 
@@ -131,6 +131,8 @@ La migrazione `0001` contiene **solo le 29 tabelle della Fase 1**. Le tabelle
 indicate qui sotto come Fase 2 o 3 (passaggio di proprietà, certificati di
 cancellazione, wallet, coupon, sinistri, assistenza remota, permute) sono
 progettate ma arriveranno con migrazioni successive, insieme alle funzioni.
+La migrazione `0002_fase2.sql` aggiunge le tabelle della Fase 2 man mano che
+le funzioni vengono realizzate (per ora `diagnosis_sessions`).
 
 ### 2.1 Identità e organizzazioni
 
@@ -184,6 +186,7 @@ progettate ma arriveranno con migrazioni successive, insieme alle funzioni.
 | `support_tickets` | user_id, subject, category, status, rating | Chat assistenza |
 | `ticket_messages` | ticket_id, author_kind (customer/staff/system), body, attachments | Numeri carta mascherati al salvataggio |
 | `remote_sessions` | ticket_id, kind (video/screen/mac_control), consent_at, started_at, ended_at, log | Fase 2 |
+| `diagnosis_sessions` | user_id, device_id, description (ripulita), problem_category, status, complexity, questions, result, confidence_pct, engine, ticket_id | Fase 2, realizzata |
 | `notifications` | user_id, type, category, title, body, deep_link, read_at, push_status, fallback_status | Centro notifiche interno |
 | `push_tokens` | user_id, session_id, token, platform, revoked_at | Revoca a logout |
 | `consents` | user_id, kind (service_notifications/marketing/ai/remote_assistance), granted, policy_version, created_at | Storico append-only |
@@ -315,6 +318,27 @@ modello superiore. L'AI riceve solo listino e dati forniti dall'API, risponde in
 JSON validato; **non inventa prezzi né tempi**, dichiara il livello di confidenza
 e "serve verifica in negozio" quando necessario; sotto soglia → operatore umano.
 Si attiva solo con consenso AI.
+
+**Stato: realizzata (Fase 2, primo blocco).** Come funziona nel codice:
+
+- `infra/ai`: porta `AiProvider` con due adapter. `DemoAiProvider` (regole fisse,
+  nessuna rete) e `ClaudeAiProvider` (`AI_DRIVER=anthropic`, chiave
+  `ANTHROPIC_API_KEY` solo nelle variabili del server). Modelli configurabili:
+  `AI_MODEL_FAST` (predefinito `claude-haiku-5-5`) e `AI_MODEL_DEEP`
+  (predefinito `claude-opus-5-5`, con modello di riserva lato API in caso di rifiuto).
+- Output in JSON vincolato a uno schema zod e rivalidato dal dominio; se il testo
+  contiene prezzi, importi o tempi di riparazione viene scartato e la diagnosi
+  passa a un tecnico. La stima mostrata arriva sempre da `price_list_items`.
+- Al modello vanno solo categoria e modello del dispositivo, descrizione già
+  ripulita (carte, IMEI, seriali e codici mascherati), risposte ai test e nomi
+  degli interventi a listino. Mai seriale, IMEI, nome o prezzi.
+- Test guidati scritti dal negozio (`domain/diagnosis-tests.ts`); avvisi di
+  sicurezza fissi per liquidi e batteria gonfia aggiunti dal server.
+- Modello superiore se la classificazione dice "complesso" o se il cliente
+  risponde "Non so" a 2 domande su 3. Soglia `AI_CONFIDENCE_THRESHOLD` (60):
+  sotto, il pulsante principale diventa "Parla con un tecnico" (apre la chat con il riepilogo).
+- Tabella `diagnosis_sessions` (migrazione `0002_fase2.sql`), inclusa
+  nell'export dei dati e cancellata con l'account.
 
 ---
 

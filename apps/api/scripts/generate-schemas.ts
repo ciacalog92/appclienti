@@ -1,6 +1,7 @@
 /**
  * Genera dalla definizione unica (`src/infra/store/schema.ts` + `relations.ts`):
- *  - `supabase/migrations/0001_init.sql`  (Postgres / Supabase)
+ *  - `supabase/migrations/0001_init.sql`  (Postgres / Supabase, tabelle Fase 1)
+ *  - `supabase/migrations/0002_fase2.sql` (tabelle aggiunte dalla Fase 2)
  *  - `pocketbase/collections.json`         (PocketBase ≥ 0.23, Impostazioni → Importa collection)
  *
  * Uso: npm run schema:generate -w @bottega/api
@@ -10,11 +11,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FOREIGN_KEYS, INDEXES } from '../src/infra/store/relations';
-import { SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
+import { PHASE_2_TABLES, SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
 import { PB_PREFIX, pbFieldType } from '../src/infra/store/pocketbase';
 
 type ColDef = { type: ColType; nullable: boolean; values?: readonly string[] };
 const tables = Object.keys(SCHEMA) as TableName[];
+const phase2 = tables.filter((t) => PHASE_2_TABLES.includes(t));
+const phase1 = tables.filter((t) => !PHASE_2_TABLES.includes(t));
 const columnsOf = (t: TableName) => Object.entries(SCHEMA[t].columns as Record<string, ColDef>);
 
 const PG_TYPES: Record<ColType, string> = {
@@ -39,13 +42,17 @@ const TABLE_COMMENTS: Partial<Record<TableName, string>> = {
   consents: 'Registro dei consensi, solo in aggiunta (append-only).',
   audit_log: 'Registro delle operazioni sensibili. Conservazione 12 mesi.',
   outbox: 'Messaggi verso il gestionale (consegna affidabile con nuovi tentativi).',
+  diagnosis_sessions: 'Diagnosi AI guidate. Descrizione con numeri di carta mascherati; nessun prezzo generato dal modello.',
 };
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-export function renderSql(): string {
+export function renderSql(migration: 'init' | 'fase2' = 'init'): string {
+  const only = migration === 'init' ? phase1 : phase2;
   const out: string[] = [
-    '-- Bottega Tech · App clienti · schema Fase 1 (Supabase / Postgres)',
+    migration === 'init'
+      ? '-- Bottega Tech · App clienti · schema Fase 1 (Supabase / Postgres)'
+      : '-- Bottega Tech · App clienti · tabelle aggiunte dalla Fase 2 (dopo 0001_init.sql)',
     '-- GENERATO da apps/api/scripts/generate-schemas.ts: non modificare a mano.',
     '-- Fonte: apps/api/src/infra/store/schema.ts e relations.ts.',
     '--',
@@ -55,7 +62,7 @@ export function renderSql(): string {
     'begin;',
     '',
   ];
-  for (const t of tables) {
+  for (const t of only) {
     const lines: string[] = [];
     for (const [name, col] of columnsOf(t)) {
       let line = `  ${name} ${PG_TYPES[col.type]}`;
@@ -71,27 +78,27 @@ export function renderSql(): string {
   }
 
   out.push('-- Chiavi esterne (dopo le tabelle: payments ↔ documents si riferiscono a vicenda)');
-  for (const f of FOREIGN_KEYS) {
+  for (const f of FOREIGN_KEYS.filter((k) => only.includes(k.table))) {
     out.push(
       `alter table public.${f.table} add constraint ${f.table}_${f.column}_fkey foreign key (${f.column}) references public.${f.references} (id) on delete ${f.onDelete};`,
     );
   }
   out.push('', '-- Indici di ricerca');
-  for (const [t, cols] of INDEXES) out.push(`create index ${t}_${cols.join('_')}_idx on public.${t} (${cols.join(', ')});`);
+  for (const [t, cols] of INDEXES.filter(([it]) => only.includes(it))) out.push(`create index ${t}_${cols.join('_')}_idx on public.${t} (${cols.join(', ')});`);
 
   out.push('', '-- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati');
-  for (const t of tables) {
+  for (const t of only) {
     out.push(`alter table public.${t} enable row level security;`);
     out.push(`revoke all on public.${t} from anon, authenticated;`);
   }
-  out.push(
-    '',
-    '-- Bucket privato per PDF e allegati (solo link firmati generati dall’API)',
-    "insert into storage.buckets (id, name, public) values ('documents', 'documents', false) on conflict (id) do nothing;",
-    '',
-    'commit;',
-    '',
-  );
+  if (migration === 'init') {
+    out.push(
+      '',
+      '-- Bucket privato per PDF e allegati (solo link firmati generati dall’API)',
+      "insert into storage.buckets (id, name, public) values ('documents', 'documents', false) on conflict (id) do nothing;",
+    );
+  }
+  out.push('', 'commit;', '');
   return out.join('\n');
 }
 
@@ -164,6 +171,7 @@ export function renderPocketBase(): string {
 
 export const OUTPUTS = {
   sql: 'supabase/migrations/0001_init.sql',
+  sqlFase2: 'supabase/migrations/0002_fase2.sql',
   pocketbase: 'pocketbase/collections.json',
 };
 
@@ -173,7 +181,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const [kind, rel] of Object.entries(OUTPUTS)) {
     const file = join(root, rel);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, kind === 'sql' ? renderSql() : renderPocketBase());
+    writeFileSync(file, kind === 'sql' ? renderSql('init') : kind === 'sqlFase2' ? renderSql('fase2') : renderPocketBase());
     console.log(`scritto ${rel}`);
   }
 }

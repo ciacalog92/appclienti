@@ -59,6 +59,7 @@ export const FOREIGN_KEYS: ForeignKey[] = [
     ['repair_id', 'repairs', 'set null'],
     ['payment_id', 'payments', 'set null'],
   ),
+  ...fk('diagnosis_sessions', ['user_id', 'users', 'cascade'], ['device_id', 'devices', 'restrict'], ['ticket_id', 'support_tickets', 'set null']),
 ];
 
 /** Indici di ricerca (quelli unici sono in `SCHEMA`). */
@@ -78,6 +79,7 @@ export const INDEXES: [TableName, string[]][] = [
   ['repairs', ['device_id']],
   ['repairs', ['status']],
   ['repair_events', ['repair_id', 'occurred_at']],
+  ['diagnosis_sessions', ['user_id', 'created_at']],
   ['quote_lines', ['quote_id']],
   ['payments', ['user_id']],
   ['payments', ['reference_id']],

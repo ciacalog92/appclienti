@@ -78,7 +78,7 @@ Lo schema nasce da un'unica definizione (`apps/api/src/infra/store/schema.ts`):
 npm run schema:generate -w @bottega/api
 ```
 
-genera `apps/api/supabase/migrations/0001_init.sql` (tabelle, vincoli, chiavi
+genera `apps/api/supabase/migrations/0001_init.sql` e `0002_fase2.sql` (tabelle, vincoli, chiavi
 esterne, indici, RLS attiva con accesso negato ai client) e
 `apps/api/pocketbase/collections.json` (regole tutte chiuse). In entrambi i
 casi solo l'API, con la chiave di servizio, legge e scrive: l'app non parla mai

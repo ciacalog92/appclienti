@@ -233,7 +233,7 @@ export const CONSENT_LABELS: Record<ConsentKind, { label: string; description: s
   },
   ai_processing: {
     label: 'Diagnosi con intelligenza artificiale',
-    description: 'Le descrizioni e le foto che invii vengono analizzate da un modello AI sui nostri server.',
+    description: 'La descrizione del problema e le risposte ai test guidati vengono analizzate da un modello AI tramite i nostri server. Seriale, IMEI e dati di pagamento non vengono mai inviati.',
   },
   remote_assistance: {
     label: 'Assistenza remota',
@@ -297,3 +297,20 @@ export type OtpPurpose = (typeof OTP_PURPOSES)[number];
 
 export const IDENTITY_PROVIDERS = ['apple', 'google'] as const;
 export type IdentityProvider = (typeof IDENTITY_PROVIDERS)[number];
+
+/* ---------------- Fase 2 · Diagnosi AI ---------------- */
+
+/** questions = test guidati da fare; done = risultato pronto; handoff = passata a un tecnico. */
+export const DIAGNOSIS_STATUSES = ['questions', 'done', 'handoff'] as const;
+export type DiagnosisStatus = (typeof DIAGNOSIS_STATUSES)[number];
+
+export const DIAGNOSIS_ANSWERS = ['yes', 'no', 'unsure'] as const;
+export type DiagnosisAnswer = (typeof DIAGNOSIS_ANSWERS)[number];
+export const DIAGNOSIS_ANSWER_LABELS: Record<DiagnosisAnswer, string> = { yes: 'Sì', no: 'No', unsure: 'Non so' };
+
+export const LIKELIHOODS = ['high', 'medium', 'low'] as const;
+export type Likelihood = (typeof LIKELIHOODS)[number];
+export const LIKELIHOOD_LABELS: Record<Likelihood, string> = { high: 'Molto probabile', medium: 'Possibile', low: 'Poco probabile' };
+
+/** Testo obbligatorio accanto a ogni risposta prodotta da un modello (AI Act, art. 50). */
+export const AI_DISCLOSURE = 'Risposta generata con AI. Non sostituisce la verifica del tecnico in negozio.';

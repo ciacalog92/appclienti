@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
+import { router, useRootNavigationState } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { routes } from '@bottega/shared';
@@ -16,9 +16,11 @@ import { pathFromNotification, setupPush } from './push';
 export function PushBridge({ enabled }: { enabled: boolean }) {
   const qc = useQueryClient();
   const handled = useRef(new Set<string>());
+  // Si naviga solo quando il navigatore è montato (app aperta da una notifica).
+  const ready = !!useRootNavigationState()?.key;
 
   useEffect(() => {
-    if (!enabled || Platform.OS === 'web') return;
+    if (!enabled || !ready || Platform.OS === 'web') return;
     setupPush(false).catch(() => {});
 
     const open = (response: Notifications.NotificationResponse) => {
@@ -45,7 +47,7 @@ export function PushBridge({ enabled }: { enabled: boolean }) {
       received.remove();
       tapped.remove();
     };
-  }, [enabled, qc]);
+  }, [enabled, ready, qc]);
 
   return null;
 }

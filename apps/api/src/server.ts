@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { serve } from '@hono/node-server';
 import { loadConfig } from './config';
 import { buildContext } from './container';
@@ -5,6 +6,8 @@ import { runAllJobs } from './domain/jobs';
 import { createApp } from './http/app';
 import { DEMO_PASSWORD, DEMO_USERS, seedDemo } from './seed/demo';
 
+// Variabili da apps/api/.env, se presente (quelle già impostate hanno la precedenza).
+if (existsSync('.env')) process.loadEnvFile('.env');
 const config = loadConfig();
 const ctx = await buildContext(config);
 

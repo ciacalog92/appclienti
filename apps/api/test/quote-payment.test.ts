@@ -64,6 +64,7 @@ describe('preventivo', () => {
     // La pratica resta in attesa finché il banco non la fa avanzare, ma il cliente vede che ha già risposto.
     expect(res.body.status).toBe('awaiting_approval');
     expect(res.body.needsAction).toBe(false);
+    expect(res.body.statusLabel).toBe('Preventivo approvato');
     expect(res.body.statusDescription).toContain('Hai approvato');
 
     await processOutbox(env.ctx);

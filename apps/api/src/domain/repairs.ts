@@ -45,6 +45,12 @@ export async function amountDue(ctx: Ctx, r: RepairRow): Promise<number> {
  * Dopo la risposta al preventivo la pratica resta "attesa approvazione" finché
  * il banco non la fa avanzare: la descrizione dice al cliente che ha già risposto.
  */
+function labelStatus(status: RepairRow['status'], quoteStatus: string | undefined): string {
+  if (status === 'awaiting_approval' && quoteStatus === 'approved') return 'Preventivo approvato';
+  if (status === 'awaiting_approval' && quoteStatus === 'rejected') return 'Preventivo rifiutato';
+  return REPAIR_STATUS_LABELS[status];
+}
+
 function describeStatus(status: RepairRow['status'], quoteStatus: string | undefined): string {
   if (status === 'awaiting_approval' && quoteStatus === 'approved') return 'Hai approvato il preventivo: il tecnico procede appena possibile.';
   if (status === 'awaiting_approval' && quoteStatus === 'rejected') return 'Hai rifiutato il preventivo: il negozio ti contatterà per la restituzione.';
@@ -58,7 +64,7 @@ export async function toRepairSummary(ctx: Ctx, r: RepairRow, device?: DeviceRow
     id: r.id,
     code: r.code,
     status: r.status,
-    statusLabel: REPAIR_STATUS_LABELS[r.status],
+    statusLabel: labelStatus(r.status, quote?.status),
     statusDescription: describeStatus(r.status, quote?.status),
     device: { id: d.id, model: d.model, category: d.category },
     problemSummary: r.problem_summary,

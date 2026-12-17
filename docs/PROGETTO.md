@@ -123,8 +123,14 @@ stessa VPS con backup giornalieri cifrati. Build app con **EAS** (Expo).
 ## 2. Schema dati
 
 Schema completo e commentato: `apps/api/supabase/migrations/0001_init.sql`
-(Postgres) e `apps/api/pocketbase/collections.json` (PocketBase, generato dalla
-stessa definizione). Tutte le chiavi sono UUID, tutte le date ISO 8601 UTC.
+(Postgres) e `apps/api/pocketbase/collections.json` (PocketBase, generati dalla
+stessa definizione in `apps/api/src/infra/store/schema.ts`). Tutte le chiavi
+sono UUID, tutte le date ISO 8601 UTC.
+
+La migrazione `0001` contiene **solo le 29 tabelle della Fase 1**. Le tabelle
+indicate qui sotto come Fase 2 o 3 (passaggio di proprietà, certificati di
+cancellazione, wallet, coupon, sinistri, assistenza remota, permute) sono
+progettate ma arriveranno con migrazioni successive, insieme alle funzioni.
 
 ### 2.1 Identità e organizzazioni
 
@@ -132,7 +138,7 @@ stessa definizione). Tutte le chiavi sono UUID, tutte le date ISO 8601 UTC.
 |---|---|---|
 | `users` | email, phone, phone_verified_at, password_hash, full_name, senior_mode, deleted_at | Cancellazione = anonimizzazione |
 | `auth_identities` | user_id, provider (apple/google), subject | Unico per provider+subject |
-| `sessions` | user_id, refresh_hash, family, device_name, platform, expires_at, revoked_at | Rotazione refresh |
+| `sessions` | user_id, refresh_hash, prev_refresh_hash, device_name, platform, expires_at, revoked_at | Rotazione refresh: il riuso dell'hash precedente chiude la sessione |
 | `otp_challenges` | channel, destination_hash, purpose, code_hash, attempts, expires_at | Retention 24 h |
 | `organizations` | kind (family/business), name, owner_user_id, monthly_budget_cents | Famiglia o azienda |
 | `memberships` | org_id, user_id, role (owner/admin/member/employee), status, can_approve_quotes, spending_limit_cents | Inviti e permessi |
@@ -152,9 +158,9 @@ stessa definizione). Tutte le chiavi sono UUID, tutte le date ISO 8601 UTC.
 |---|---|---|
 | `locations` | name, address, phone, opening_hours, services | Sedi |
 | `price_list_items` | sku, device_category, model_match, repair_type, part_tier, price_cents, duration_minutes, warranty_months, is_downgrade, active, list_version | Dal gestionale |
-| `bookings` | customer_user_id, device_id, location_id, service_mode, starts_at, ends_at, problem_category, problem_description, price_min/max_cents, status, gestionale_ref | Prenotazioni |
+| `bookings` | customer_user_id, device_id, location_id, service_mode, starts_at, ends_at, problem_category, problem_description, est_min_cents, est_max_cents, status, gestionale_ref | Prenotazioni |
 | `repairs` | code, device_id, customer_user_id, org_id, booking_id, status, technician_name, estimated_ready_at, pickup_code_hash, pickup_delegate_name, version, gestionale_ref | Stato autorevole dal gestionale |
-| `repair_events` | repair_id, status, occurred_at, public_note, technician_name, photo_ids, external_event_id | Timeline, idempotente |
+| `repair_events` | repair_id, status, occurred_at, public_note, technician_name, photos (JSON: url, didascalia, prima/dopo), external_event_id | Timeline, idempotente |
 | `quotes` | repair_id, version, status, total_cents, valid_until, decided_at, decided_by | Preventivi |
 | `quote_lines` | quote_id, kind (part/labor/discount), description, part_tier, qty, unit_price_cents, is_downgrade | Dettaglio |
 
@@ -382,18 +388,19 @@ fatture/ricevute 10 anni · account cancellato: anonimizzazione immediata.
 | Prenotazione | Slot dal gestionale (simulatore), modalità, riepilogo con fascia prezzo, modifica, annullo, `.ics` |
 | Preventivi | Pubblicazione dal gestionale, approvazione/rifiuto, conflitti di versione |
 | Piani | Catalogo dal backend, sottoscrizione, cancellazione, benefici |
-| Pagamenti | Provider **DEMO** idempotente, ricevuta PDF, garanzia PDF; Stripe pronto da collegare |
+| Pagamenti | Provider **DEMO** idempotente, ricevuta PDF, garanzia PDF; per Stripe c'è l'interfaccia e uno scheletro che oggi rifiuta ogni operazione |
 | Push | Registrazione/revoca token, categorie, deep link, centro notifiche, ricevute e fallback SMS via outbox |
 | Documenti | Elenco e download con link firmato a scadenza |
 | Assistenza | Ticket e chat testuale con il negozio |
 | Privacy | Consensi separati, esportazione dati, cancellazione account, audit |
-| Test | Autenticazione, permessi, prenotazione, pagamento, push, preventivo, cancellazione account, adapter Supabase/PocketBase |
+| App | Expo Router con tutte le schermate sopra, insegna nero/oro, foglietti chiari per prezzi e documenti, modalità testo grande, VoiceOver/TalkBack, icona B oro su nero, strumenti demo che simulano il gestionale |
+| Test | Autenticazione, permessi, prenotazione, pagamento, push, preventivo, cancellazione account, adapter Supabase/PocketBase, controllo "nessun prezzo fisso nell'app" |
 
 **Per andare online con la Fase 1 servono ancora**: account Apple Developer e
 Google Play; credenziali APNs/FCM in EAS; progetto Supabase UE (o VPS
 PocketBase); API reale del gestionale; listino, sedi e orari veri; provider
 email e SMS; privacy policy, termini, condizioni piani; attivazione Stripe
-**dopo tua approvazione**; icona e screenshot store.
+**dopo tua approvazione**; screenshot e schede per gli store.
 
 ### Fase 2 — Valore mensile
 

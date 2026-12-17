@@ -1,12 +1,15 @@
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentType } from 'react';
-import { Text, type ColorValue } from 'react-native';
+import { Platform, Text, useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { fonts, palette } from '../../../theme/tokens';
 import { IconBottega, IconChat, IconDevice, IconPerson, IconWrench } from '../../../ui';
 
 type Icon = ComponentType<{ size?: number; color?: string }>;
+
+const TITLES = ['Home', 'Dispositivi', 'Riparazioni', 'Assistenza', 'Profilo'];
+const LONGEST = Math.max(...TITLES.map((x) => x.length));
 
 /** Etichetta su una riga: su iPhone e Android si restringe quanto basta invece di troncarsi. */
 const label = (title: string, fontSize: number) => ({ color }: { color: ColorValue }) => (
@@ -26,7 +29,10 @@ export default function TabsLayout() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const height = (t.senior ? 70 : 60) + insets.bottom;
-  const fs = t.senior ? 14 : 12;
+  const { width } = useWindowDimensions();
+  const wanted = t.senior ? 14 : 12;
+  // Sul web adjustsFontSizeToFit non fa nulla: si stima la misura che entra nella scheda.
+  const fs = Platform.OS === 'web' ? Math.max(11, Math.min(wanted, Math.floor((width / TITLES.length - 6) / (LONGEST * 0.56)))) : wanted;
   return (
     <Tabs
       screenOptions={{
@@ -43,11 +49,11 @@ export default function TabsLayout() {
         tabBarAllowFontScaling: true,
       }}
     >
-      <Tabs.Screen name="index" options={{ ...tab('Home', IconBottega, fs), headerShown: false }} />
-      <Tabs.Screen name="dispositivi" options={tab('Dispositivi', IconDevice, fs)} />
-      <Tabs.Screen name="riparazioni" options={tab('Riparazioni', IconWrench, fs)} />
-      <Tabs.Screen name="assistenza" options={tab('Assistenza', IconChat, fs)} />
-      <Tabs.Screen name="profilo" options={tab('Profilo', IconPerson, fs)} />
+      <Tabs.Screen name="index" options={{ ...tab(TITLES[0], IconBottega, fs), headerShown: false }} />
+      <Tabs.Screen name="dispositivi" options={tab(TITLES[1], IconDevice, fs)} />
+      <Tabs.Screen name="riparazioni" options={tab(TITLES[2], IconWrench, fs)} />
+      <Tabs.Screen name="assistenza" options={tab(TITLES[3], IconChat, fs)} />
+      <Tabs.Screen name="profilo" options={tab(TITLES[4], IconPerson, fs)} />
     </Tabs>
   );
 }

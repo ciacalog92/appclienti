@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { formatEuro, type BillingInterval, type PlanDTO } from '@bottega/shared';
 import { palette, space } from '../theme/tokens';
+import { IconCheck } from './Icons';
 import { Slip } from './Slip';
 import { Txt } from './Txt';
 
@@ -12,7 +13,7 @@ export function PlanCard({ plan, interval, children }: { plan: PlanDTO; interval
     <Slip style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.m }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt serif variant="h2" tone="ink">
+          <Txt variant="h2" tone="ink">
             {plan.name}
           </Txt>
           <Txt tone="inkMuted">{plan.tagline}</Txt>
@@ -37,7 +38,9 @@ export function PlanCard({ plan, interval, children }: { plan: PlanDTO; interval
       <View style={{ gap: space.s }} accessibilityRole="list">
         {plan.benefits.map((b) => (
           <View key={b.code} style={{ flexDirection: 'row', gap: space.m }}>
-            <View style={{ width: 6, height: 6, marginTop: 9, backgroundColor: palette.oroBrunito }} />
+            <View style={{ marginTop: 2 }}>
+              <IconCheck size={18} color={palette.oroBrunito} />
+            </View>
             <View style={{ flex: 1 }}>
               <Txt tone="ink" weight="500">
                 {b.label}

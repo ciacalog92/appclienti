@@ -1,57 +1,43 @@
 /**
- * Genera icona, icone Android, splash e favicon dal monogramma "B" della
- * bottega (oro foglia su nero insegna). Usa Chromium tramite Playwright.
+ * Genera icona, icone Android, splash, favicon e icona per Safari dal
+ * monogramma "B" d'oro su nero. Usa Chromium tramite Playwright.
  *   node scripts/render-icons.mjs
  */
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const fontPath = require.resolve('@expo-google-fonts/bodoni-moda/600SemiBold/BodoniModa_600SemiBold.ttf');
-const font = readFileSync(fontPath).toString('base64');
-const out = (f) => join(here, '..', 'assets', f);
+const out = (f) => join(here, '..', f.startsWith('public/') ? '' : 'assets', f);
 
-const NERO = '#17140F';
+const NERO = '#0B0B0B';
+/** Stessa "B" del monogramma nell'app (viewBox 20x24). */
+const B =
+  'M3 2h7.2c4 0 6.3 1.9 6.3 5 0 2.1-1.2 3.5-3 4.1 2.4.5 3.9 2.2 3.9 4.7 0 3.5-2.6 5.7-6.9 5.7H3V2zm4 3.3v4.9h2.9c1.9 0 3-.9 3-2.5S11.8 5.3 9.9 5.3H7zm0 8v5.4h3.3c2.1 0 3.3-1 3.3-2.7s-1.2-2.7-3.3-2.7H7z';
 
-/** Monogramma: cornice a doppio filetto con angoli quadri e B in Bodoni. */
-function monogram({ color = 'url(#oro)', frame = true, aged = true } = {}) {
+/** Monogramma moderno: B d'oro piena, centrata, su fondo nero con luce dall'alto. */
+function monogram({ color = 'url(#oro)', bg = true, scale = 1 } = {}) {
+  const k = 22 * scale; // 20x24 → ~440x528
   return `
   <defs>
-    <linearGradient id="oro" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#E6CB80"/>
-      <stop offset="0.45" stop-color="#C9A24B"/>
-      <stop offset="1" stop-color="#9C7B2F"/>
+    <linearGradient id="oro" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F0D18A"/>
+      <stop offset="0.5" stop-color="#D9AE55"/>
+      <stop offset="1" stop-color="#A97F2C"/>
     </linearGradient>
-    <filter id="grana" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
-      <feColorMatrix type="saturate" values="0" in="n" result="g"/>
-      <feComponentTransfer in="g" result="a"><feFuncA type="table" tableValues="0 0.10"/></feComponentTransfer>
-      <feComposite in="a" in2="SourceGraphic" operator="in"/>
-    </filter>
-    <radialGradient id="vignetta" cx="0.5" cy="0.45" r="0.75">
-      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity="0.45"/>
+    <radialGradient id="luce" cx="0.5" cy="0" r="1">
+      <stop offset="0" stop-color="#2A2519"/>
+      <stop offset="0.7" stop-color="${NERO}"/>
     </radialGradient>
   </defs>
-  ${frame ? `
-  <rect x="212" y="212" width="600" height="600" fill="none" stroke="${color}" stroke-width="16"/>
-  <rect x="240" y="240" width="544" height="544" fill="none" stroke="${color}" stroke-width="6"/>
-  <rect x="204" y="204" width="34" height="34" fill="${color}"/>
-  <rect x="786" y="204" width="34" height="34" fill="${color}"/>
-  <rect x="204" y="786" width="34" height="34" fill="${color}"/>
-  <rect x="786" y="786" width="34" height="34" fill="${color}"/>` : ''}
-  <text x="512" y="660" text-anchor="middle" font-family="Bodoni" font-size="440" fill="${color}">B</text>
-  ${aged ? `<rect x="0" y="0" width="1024" height="1024" fill="url(#vignetta)"/>
-  <rect x="0" y="0" width="1024" height="1024" fill="#fff" filter="url(#grana)"/>` : ''}`;
+  ${bg ? `<rect width="1024" height="1024" fill="url(#luce)"/>` : ''}
+  <g transform="translate(${512 - 10.5 * k} ${512 - 12 * k}) scale(${k})"><path d="${B}" fill="${color}"/></g>`;
 }
 
 function page(svgBody, { size = 1024, background = NERO } = {}) {
   return `<!doctype html><html><head><style>
-    @font-face { font-family: Bodoni; src: url(data:font/ttf;base64,${font}); }
     html,body { margin:0; background:${background}; }
     svg { display:block; }
   </style></head><body>
@@ -60,21 +46,20 @@ function page(svgBody, { size = 1024, background = NERO } = {}) {
 }
 
 const targets = [
-  { file: 'icon.png', size: 1024, html: page(`<rect width="1024" height="1024" fill="${NERO}"/>${monogram()}`) },
+  { file: 'icon.png', size: 1024, html: page(monogram()) },
   // Android: il primo piano sta nella zona sicura (66%), lo sfondo è a parte.
-  { file: 'android-icon-foreground.png', size: 512, transparent: true, html: page(`<g transform="translate(512 512) scale(0.78) translate(-512 -512)">${monogram({ aged: false })}</g>`, { size: 512, background: 'transparent' }) },
+  { file: 'android-icon-foreground.png', size: 512, transparent: true, html: page(monogram({ bg: false, scale: 0.75 }), { size: 512, background: 'transparent' }) },
   { file: 'android-icon-background.png', size: 512, html: page(`<rect width="1024" height="1024" fill="${NERO}"/>`, { size: 512 }) },
-  { file: 'android-icon-monochrome.png', size: 432, transparent: true, html: page(`<g transform="translate(512 512) scale(0.78) translate(-512 -512)">${monogram({ color: '#fff', aged: false })}</g>`, { size: 432, background: 'transparent' }) },
-  { file: 'splash-icon.png', size: 1024, transparent: true, html: page(monogram({ aged: false }), { size: 1024, background: 'transparent' }) },
-  { file: 'favicon.png', size: 48, html: page(`<rect width="1024" height="1024" fill="${NERO}"/>${monogram({ frame: false, aged: false })}`, { size: 48 }) },
+  { file: 'android-icon-monochrome.png', size: 432, transparent: true, html: page(monogram({ color: '#fff', bg: false, scale: 0.75 }), { size: 432, background: 'transparent' }) },
+  { file: 'splash-icon.png', size: 1024, transparent: true, html: page(monogram({ bg: false, scale: 0.6 }), { size: 1024, background: 'transparent' }) },
+  { file: 'favicon.png', size: 48, html: page(monogram(), { size: 48 }) },
+  { file: 'public/apple-touch-icon.png', size: 180, html: page(monogram(), { size: 180 }) },
 ];
-
 const browser = await chromium.launch();
 for (const t of targets) {
   const p = await browser.newPage({ viewport: { width: t.size, height: t.size }, deviceScaleFactor: 1 });
   await p.setContent(t.html);
-  await p.evaluate(() => document.fonts.ready);
-  await p.screenshot({ path: out(t.file), omitBackground: !!t.transparent, clip: { x: 0, y: 0, width: t.size, height: t.size } });
+    await p.screenshot({ path: out(t.file), omitBackground: !!t.transparent, clip: { x: 0, y: 0, width: t.size, height: t.size } });
   await p.close();
   console.log('scritto', t.file);
 }

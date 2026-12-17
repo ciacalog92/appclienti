@@ -1,51 +1,43 @@
-import { View, type ViewProps } from 'react-native';
-import { fonts, palette, space } from '../theme/tokens';
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { palette, space } from '../theme/tokens';
+import { Card } from './Card';
 import { Txt } from './Txt';
 
-/**
- * La cornice dell'insegna: doppio filetto d'oro con angoli quadri, come le
- * vecchie insegne dipinte delle botteghe senesi. È l'unico elemento
- * decorativo dell'app: si usa per l'insegna e per la "tessera" del dispositivo.
- */
-export function Cornice({ children, style, padded = true, ...rest }: ViewProps & { padded?: boolean }) {
+/** Compatibilità: la vecchia cornice è ora una card. */
+export const Cornice = Card;
+
+/** Monogramma del negozio: B d'oro su nero, angoli arrotondati come l'icona dell'app. */
+export function Monogram({ size = 44 }: { size?: number }) {
   return (
-    <View style={[{ borderWidth: 1.5, borderColor: palette.oro, padding: 4, backgroundColor: palette.nero }, style]} {...rest}>
-      <View style={{ borderWidth: 0.75, borderColor: palette.oro, padding: padded ? space.l : 0 }}>{children}</View>
-      {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
-        <View
-          key={c}
-          accessible={false}
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            width: 7,
-            height: 7,
-            backgroundColor: palette.oro,
-            top: c[0] === 't' ? 0 : undefined,
-            bottom: c[0] === 'b' ? 0 : undefined,
-            left: c[1] === 'l' ? 0 : undefined,
-            right: c[1] === 'r' ? 0 : undefined,
-          }}
+    <View
+      accessible={false}
+      style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: '#111111', borderWidth: 0.5, borderColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Svg width={size * 0.5} height={size * 0.56} viewBox="0 0 20 24">
+        <Path
+          d="M3 2h7.2c4 0 6.3 1.9 6.3 5 0 2.1-1.2 3.5-3 4.1 2.4.5 3.9 2.2 3.9 4.7 0 3.5-2.6 5.7-6.9 5.7H3V2zm4 3.3v4.9h2.9c1.9 0 3-.9 3-2.5S11.8 5.3 9.9 5.3H7zm0 8v5.4h3.3c2.1 0 3.3-1 3.3-2.7s-1.2-2.7-3.3-2.7H7z"
+          fill={palette.oro}
         />
-      ))}
+      </Svg>
     </View>
   );
 }
 
-/** Insegna con il nome della bottega. */
+/** Marchio: monogramma, nome e luogo. */
 export function Insegna({ size = 'grande' }: { size?: 'grande' | 'piccola' }) {
   const grande = size === 'grande';
   return (
-    <Cornice accessible accessibilityRole="header" accessibilityLabel="Bottega Tech, Siena">
-      <View style={{ alignItems: 'center', paddingVertical: grande ? space.l : space.xs }}>
-        <Txt serif variant={grande ? 'display' : 'h2'} tone="gold" style={{ letterSpacing: 1.5 }}>
+    <View accessible accessibilityRole="header" accessibilityLabel="Bottega Tech, riparazioni a Siena" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+      <Monogram size={grande ? 52 : 36} />
+      <View>
+        <Txt variant={grande ? 'h1' : 'h3'} weight="700">
           Bottega Tech
         </Txt>
-        <View style={{ height: 1, alignSelf: 'stretch', marginHorizontal: grande ? space.xxl : space.huge, backgroundColor: palette.oro, marginVertical: grande ? space.s : space.xs }} />
-        <Txt variant={grande ? 'lead' : 'small'} tone="secondary" style={{ fontFamily: fonts.insegnaCorsivo }} maxFontSizeMultiplier={1.4}>
+        <Txt variant="small" tone="secondary">
           Riparazioni a Siena
         </Txt>
       </View>
-    </Cornice>
+    </View>
   );
 }

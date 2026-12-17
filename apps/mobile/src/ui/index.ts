@@ -1,6 +1,7 @@
 export * from './Button';
 export * from './Choice';
 export * from './Cornice';
+export * from './Card';
 export * from './DemoBanner';
 export * from './Field';
 export * from './Icons';

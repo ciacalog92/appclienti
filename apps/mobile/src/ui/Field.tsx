@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { useId, useState } from 'react';
+import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, radius, space } from '../theme/tokens';
 import { Txt } from './Txt';
@@ -10,12 +10,13 @@ export interface FieldProps extends TextInputProps {
   error?: string | null;
 }
 
-export function Field({ label, hint, error, style, multiline, ...rest }: FieldProps) {
+export function Field({ label, hint, error, style, multiline, onFocus, onBlur, ...rest }: FieldProps) {
   const t = useTheme();
+  const [focused, setFocused] = useState(false);
   const id = useId();
   return (
     <View style={{ gap: space.xs }}>
-      <Txt nativeID={`${id}-label`} variant="small" tone="secondary" weight="600">
+      <Txt nativeID={`${id}-label`} variant="small" tone="secondary" weight="500" style={{ marginLeft: 4 }}>
         {label}
       </Txt>
       <TextInput
@@ -26,19 +27,28 @@ export function Field({ label, hint, error, style, multiline, ...rest }: FieldPr
         selectionColor={palette.oro}
         cursorColor={palette.oro}
         multiline={multiline}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           t.type('body'),
           {
             minHeight: multiline ? t.minTouch * 2.2 : t.minTouch,
-            paddingHorizontal: space.m,
+            paddingHorizontal: space.l - 2,
             paddingVertical: multiline ? space.m : 0,
             textAlignVertical: multiline ? 'top' : 'center',
             color: palette.avorio,
             backgroundColor: palette.neroRialzato,
-            borderRadius: radius.bottone,
+            borderRadius: radius.campo,
             borderWidth: 1.5,
-            borderColor: error ? palette.sienaSulNero : palette.filetto,
+            borderColor: error ? palette.sienaSulNero : focused ? palette.oro : 'transparent',
           },
+          Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
           style,
         ]}
         {...rest}

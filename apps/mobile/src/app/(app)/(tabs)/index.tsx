@@ -1,12 +1,32 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { formatDate, formatDateTime, formatWeekday, formatTime, routes } from '@bottega/shared';
+import { REPAIR_PROGRESS, formatDate, formatDateTime, formatTime, routes } from '@bottega/shared';
 import { useHome, useUnreadCount } from '../../../lib/data';
 import { pushPermissionStatus, setupPush } from '../../../lib/push';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { palette, radius, space } from '../../../theme/tokens';
-import { Button, ErrorNote, IconBell, Insegna, Loading, Pill, Screen, Section, Slip, Tessera, Txt } from '../../../ui';
+import {
+  Button,
+  Card,
+  ErrorNote,
+  IconBell,
+  IconCalendar,
+  IconChat,
+  IconChevron,
+  IconDocument,
+  IconShield,
+  IconTile,
+  IconWrench,
+  Loading,
+  Monogram,
+  Pill,
+  Screen,
+  Section,
+  Slip,
+  Tessera,
+  Txt,
+} from '../../../ui';
 
 export default function Home() {
   const home = useHome();
@@ -14,15 +34,13 @@ export default function Home() {
   const h = home.data;
 
   return (
-    <Screen edges={['top']} onRefresh={() => Promise.all([home.refetch(), unread.refetch()])} refreshing={home.isRefetching}>
-      <Insegna size="piccola" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
-        <Txt serif variant="h1" style={{ flex: 1 }}>
-          {h ? `Ciao, ${h.firstName}` : 'Ciao'}
-        </Txt>
-        <Bell count={unread.data?.count ?? 0} />
-      </View>
-
+    <Screen
+      edges={['top']}
+      title={h ? `Ciao, ${h.firstName}` : 'Ciao'}
+      headerRight={<Bell count={unread.data?.count ?? 0} />}
+      onRefresh={() => Promise.all([home.refetch(), unread.refetch()])}
+      refreshing={home.isRefetching}
+    >
       {home.isPending ? <Loading /> : null}
       {home.error ? <ErrorNote error={home.error} onRetry={() => home.refetch()} /> : null}
 
@@ -30,151 +48,252 @@ export default function Home() {
         <>
           <PushInvite />
 
-          {h.activeRepair ? (
-            <Section title="In laboratorio">
+          {h.activeRepair ? <ActiveRepair repair={h.activeRepair} /> : null}
+
+          <QuickActions />
+
+          {h.primaryDevice ? (
+            <Section
+              title="Il tuo dispositivo"
+              action={h.deviceCount > 1 ? <Button label={`Tutti (${h.deviceCount})`} variant="quiet" full={false} onPress={() => router.push(routes.devices())} /> : undefined}
+            >
               <Pressable
-                onPress={() => router.push(routes.repair(h.activeRepair!.id))}
+                onPress={() => router.push(routes.device(h.primaryDevice!.id))}
                 accessibilityRole="button"
-                accessibilityLabel={`Riparazione ${h.activeRepair.code}, ${h.activeRepair.device.model}: ${h.activeRepair.statusLabel}. ${h.activeRepair.statusDescription}`}
-                style={({ pressed }) => ({
-                  gap: space.s,
-                  padding: space.l,
-                  borderRadius: radius.carta,
-                  borderWidth: 1,
-                  borderColor: h.activeRepair!.needsAction ? palette.sienaSulNero : palette.filetto,
-                  backgroundColor: pressed ? palette.neroRialzato : 'transparent',
-                })}
+                accessibilityHint="Apre il passaporto del dispositivo"
+                style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
               >
-                <Pill label={h.activeRepair.needsAction ? 'Serve una tua risposta' : h.activeRepair.statusLabel} kind={h.activeRepair.needsAction ? 'action' : 'neutral'} />
-                <Txt variant="lead" weight="600">
-                  {h.activeRepair.device.model}
-                </Txt>
-                <Txt tone="secondary">{h.activeRepair.statusDescription}</Txt>
-                {h.activeRepair.estimatedReadyAt ? (
-                  <Txt variant="small" tone="tertiary">
-                    Pronta indicativamente {formatDateTime(h.activeRepair.estimatedReadyAt)}
-                  </Txt>
-                ) : null}
+                <Tessera device={h.primaryDevice} />
               </Pressable>
-              {h.activeRepair.needsAction ? (
-                <Button label="Rispondi al preventivo" onPress={() => router.push(routes.repairQuote(h.activeRepair!.id))} />
-              ) : null}
             </Section>
-          ) : null}
+          ) : (
+            <Section title="Il tuo dispositivo">
+              <Card style={{ gap: space.m }}>
+                <Txt tone="secondary">Aggiungi il tuo iPhone, iPad o Mac per tenere insieme garanzie, batteria e riparazioni.</Txt>
+                <Button label="Aggiungi un dispositivo" variant="secondary" onPress={() => router.push('/dispositivi/nuovo')} />
+              </Card>
+            </Section>
+          )}
 
           {h.nextBooking ? (
             <Section title="Prossimo appuntamento">
               <Pressable onPress={() => router.push(routes.booking(h.nextBooking!.id))} accessibilityRole="button">
-                <Slip style={{ gap: space.xs }}>
-                  <Txt tone="ink" variant="lead" weight="600">
-                    {capitalize(formatWeekday(h.nextBooking.startsAt))}, ore {formatTime(h.nextBooking.startsAt)}
-                  </Txt>
-                  <Txt tone="inkMuted">
-                    {h.nextBooking.device.model}: {h.nextBooking.problemLabel.toLowerCase()}
-                  </Txt>
-                  <Txt tone="inkMuted">{h.nextBooking.location.address}</Txt>
+                <Slip style={{ flexDirection: 'row', gap: space.l, alignItems: 'center' }}>
+                  <DateBadge iso={h.nextBooking.startsAt} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt tone="ink" weight="600">
+                      Ore {formatTime(h.nextBooking.startsAt)}, {h.nextBooking.location.name}
+                    </Txt>
+                    <Txt tone="inkMuted" variant="small">
+                      {h.nextBooking.device.model}: {h.nextBooking.problemLabel.toLowerCase()}
+                    </Txt>
+                    <Txt tone="inkMuted" variant="small">
+                      {h.nextBooking.location.address}
+                    </Txt>
+                  </View>
                 </Slip>
               </Pressable>
             </Section>
           ) : null}
-
-          {h.primaryDevice ? (
-            <Section title="Il tuo dispositivo">
-              <Pressable onPress={() => router.push(routes.device(h.primaryDevice!.id))} accessibilityRole="button" accessibilityHint="Apre il passaporto del dispositivo">
-                <Tessera device={h.primaryDevice} />
-              </Pressable>
-              {h.deviceCount > 1 ? (
-                <Button label={`Tutti i dispositivi (${h.deviceCount})`} variant="quiet" full={false} onPress={() => router.push(routes.devices())} />
-              ) : null}
-            </Section>
-          ) : (
-            <Section title="Il tuo dispositivo">
-              <Txt tone="secondary">Aggiungi il tuo iPhone, iPad o Mac per tenere insieme garanzie, batteria e riparazioni.</Txt>
-              <Button label="Aggiungi un dispositivo" variant="secondary" onPress={() => router.push('/dispositivi/nuovo')} />
-            </Section>
-          )}
-
-          <View style={{ gap: space.m }}>
-            <Button label="Prenota una riparazione" onPress={() => router.push(routes.newBooking())} />
-            <Button label="Scrivi al negozio" variant="secondary" onPress={() => router.push('/assistenza/nuovo')} />
-          </View>
 
           {h.subscription ? (
             <Section title="Il tuo piano">
-              <Pressable onPress={() => router.push(routes.plans())} accessibilityRole="button">
-                <Slip style={{ gap: space.s }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.m }}>
-                    <Txt tone="ink" variant="lead" weight="600">
-                      {h.subscription.plan.name}
-                    </Txt>
-                    <Txt tone={h.subscription.status === 'active' ? 'inkSuccess' : 'inkAlert'} weight="600">
-                      {h.subscription.statusLabel}
-                    </Txt>
-                  </View>
-                  {h.subscription.benefitsUsage.map((b) => (
-                    <Txt key={b.code} tone="inkMuted">
-                      {b.label}: {b.limit == null ? `${b.used} usati` : `${Math.max(0, b.limit - b.used)} su ${b.limit} disponibili`}
-                    </Txt>
-                  ))}
-                  {h.subscription.currentPeriodEnd ? (
-                    <Txt tone="inkMuted" variant="small">
-                      {h.subscription.cancelAtPeriodEnd ? 'Termina' : 'Si rinnova'} il {formatDate(h.subscription.currentPeriodEnd)}
-                    </Txt>
-                  ) : null}
-                </Slip>
-              </Pressable>
+              <Card onPress={() => router.push(routes.plans())} accessibilityLabel={`Piano ${h.subscription.plan.name}, ${h.subscription.statusLabel}`} style={{ gap: space.m }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+                  <IconTile>
+                    <IconShield size={18} />
+                  </IconTile>
+                  <Txt weight="600" style={{ flex: 1 }}>
+                    {h.subscription.plan.name}
+                  </Txt>
+                  <Pill label={h.subscription.statusLabel} kind={h.subscription.status === 'active' ? 'success' : 'action'} />
+                </View>
+                {h.subscription.benefitsUsage.map((b) => (
+                  <BenefitBar key={b.code} label={b.label} used={b.used} limit={b.limit} />
+                ))}
+                {h.subscription.currentPeriodEnd ? (
+                  <Txt variant="small" tone="tertiary">
+                    {h.subscription.cancelAtPeriodEnd ? 'Termina' : 'Si rinnova'} il {formatDate(h.subscription.currentPeriodEnd)}
+                  </Txt>
+                ) : null}
+              </Card>
             </Section>
           ) : (
-            <Section title="Piani di assistenza">
-              <Txt tone="secondary">Controlli inclusi e sconti sulle riparazioni, con un canone mensile o annuale.</Txt>
-              <Button label="Scopri i piani" variant="secondary" onPress={() => router.push(routes.plans())} />
-            </Section>
+            <Card onPress={() => router.push(routes.plans())} accessibilityLabel="Scopri i piani di assistenza" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+              <IconTile>
+                <IconShield size={18} />
+              </IconTile>
+              <View style={{ flex: 1 }}>
+                <Txt weight="600">Piani di assistenza</Txt>
+                <Txt variant="small" tone="secondary">
+                  Controlli inclusi e sconti sulle riparazioni
+                </Txt>
+              </View>
+              <IconChevron />
+            </Card>
           )}
 
           {h.nextCheck ? (
-            <Section title="Prossimo controllo">
-              <Txt>
-                {h.nextCheck.label}, entro il {formatDate(h.nextCheck.dueDate)}.
+            <Card style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+              <IconTile tone="success">
+                <IconCalendar size={18} color={palette.verdeSulNero} />
+              </IconTile>
+              <Txt variant="small" tone="secondary" style={{ flex: 1 }}>
+                {h.nextCheck.label}, entro il {formatDate(h.nextCheck.dueDate)}
               </Txt>
-            </Section>
+            </Card>
           ) : null}
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, justifyContent: 'center', paddingTop: space.s }}>
+            <Monogram size={20} />
+            <Txt variant="caption" tone="tertiary">
+              Bottega Tech, negozio indipendente a Siena
+            </Txt>
+          </View>
         </>
       ) : null}
     </Screen>
   );
 }
 
-function capitalize(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+type Repair = NonNullable<NonNullable<ReturnType<typeof useHome>['data']>['activeRepair']>;
+
+function ActiveRepair({ repair }: { repair: Repair }) {
+  const steps = REPAIR_PROGRESS.length;
+  const at = Math.max(0, REPAIR_PROGRESS.indexOf(repair.status));
+  return (
+    <Card
+      onPress={() => router.push(routes.repair(repair.id))}
+      accessibilityLabel={`Riparazione ${repair.code}, ${repair.device.model}: ${repair.statusLabel}. ${repair.statusDescription}`}
+      style={{ gap: space.m, borderWidth: repair.needsAction ? 1 : 0, borderColor: palette.sienaSulNero }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <IconTile tone={repair.needsAction ? 'alert' : 'gold'}>
+          <IconWrench size={18} color={repair.needsAction ? palette.sienaSulNero : palette.oro} />
+        </IconTile>
+        <View style={{ flex: 1 }}>
+          <Txt variant="caption" tone="tertiary">
+            In laboratorio
+          </Txt>
+          <Txt weight="600">{repair.device.model}</Txt>
+        </View>
+        <Pill label={repair.needsAction ? 'Serve una risposta' : repair.statusLabel} kind={repair.needsAction ? 'action' : 'neutral'} />
+      </View>
+      <View accessible={false} style={{ flexDirection: 'row', gap: 3 }}>
+        {Array.from({ length: steps }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? palette.oro : palette.neroRialzato2 }} />
+        ))}
+      </View>
+      <Txt variant="small" tone="secondary">
+        {repair.statusDescription}
+      </Txt>
+      {repair.estimatedReadyAt ? (
+        <Txt variant="caption" tone="tertiary">
+          Pronta indicativamente {formatDateTime(repair.estimatedReadyAt)}
+        </Txt>
+      ) : null}
+      {repair.needsAction ? <Button label="Rispondi al preventivo" onPress={() => router.push(routes.repairQuote(repair.id))} /> : null}
+    </Card>
+  );
+}
+
+function QuickActions() {
+  const items: { label: string; Icon: ComponentType<{ size?: number; color?: string }>; to: string }[] = [
+    { label: 'Prenota', Icon: IconCalendar, to: routes.newBooking() },
+    { label: 'Scrivi al negozio', Icon: IconChat, to: '/assistenza/nuovo' },
+    { label: 'Documenti', Icon: IconDocument, to: routes.documents() },
+    { label: 'Piani', Icon: IconShield, to: routes.plans() },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s + 2 }}>
+      {items.map(({ label, Icon, to }) => (
+        <Card key={label} onPress={() => router.push(to)} accessibilityLabel={label} style={{ flexBasis: '47%', flexGrow: 1, gap: space.m, paddingVertical: space.m + 2 }}>
+          <IconTile size={34}>
+            <Icon size={20} />
+          </IconTile>
+          <Txt variant="small" weight="600">
+            {label}
+          </Txt>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+function BenefitBar({ label, used, limit }: { label: string; used: number; limit: number | null }) {
+  const left = limit == null ? null : Math.max(0, limit - used);
+  return (
+    <View accessible accessibilityLabel={`${label}: ${limit == null ? `${used} usati` : `${left} su ${limit} disponibili`}`} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}>
+        <Txt variant="small" style={{ flex: 1 }}>
+          {label}
+        </Txt>
+        <Txt variant="small" tone="secondary" tabular>
+          {limit == null ? `${used} usati` : `${left} di ${limit}`}
+        </Txt>
+      </View>
+      {limit ? (
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: palette.neroRialzato2, overflow: 'hidden' }}>
+          <View style={{ width: `${Math.round(((left ?? 0) / limit) * 100)}%`, height: 4, backgroundColor: palette.oro }} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const DAYS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+
+/** Data come il foglietto di un calendario da tavolo. */
+function DateBadge({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  return (
+    <View accessible={false} style={{ width: 56, borderRadius: radius.campo, overflow: 'hidden', backgroundColor: palette.cartaRiga, alignItems: 'center' }}>
+      <View style={{ alignSelf: 'stretch', backgroundColor: palette.siena, paddingVertical: 2, alignItems: 'center' }}>
+        <Txt variant="caption" weight="700" style={{ color: '#FFFFFF' }}>
+          {MONTHS[d.getMonth()]}
+        </Txt>
+      </View>
+      <Txt variant="h1" tone="ink" tabular style={{ marginTop: 2 }}>
+        {String(d.getDate())}
+      </Txt>
+      <Txt variant="caption" tone="inkMuted" style={{ marginBottom: 4 }}>
+        {DAYS[d.getDay()]}
+      </Txt>
+    </View>
+  );
 }
 
 function Bell({ count }: { count: number }) {
   const t = useTheme();
+  const size = 40 * t.scale;
   return (
     <Pressable
       onPress={() => router.push(routes.notifications())}
       accessibilityRole="button"
       accessibilityLabel={count ? `Notifiche, ${count} da leggere` : 'Notifiche'}
       hitSlop={8}
-      style={{ width: t.minTouch, height: t.minTouch, alignItems: 'center', justifyContent: 'center' }}
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, marginBottom: 4, backgroundColor: pressed ? palette.neroRialzato2 : palette.neroRialzato, alignItems: 'center', justifyContent: 'center' })}
     >
-      <IconBell size={26 * t.scale} />
+      <IconBell size={22 * t.scale} />
       {count ? (
         <View
           style={{
             position: 'absolute',
-            top: 4,
-            right: 2,
-            minWidth: 20,
-            height: 20,
+            top: -3,
+            right: -3,
+            minWidth: 19,
+            height: 19,
             paddingHorizontal: 5,
             borderRadius: 10,
-            backgroundColor: palette.siena,
+            borderWidth: 2,
+            borderColor: palette.nero,
+            backgroundColor: '#FF3B30',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Txt variant="caption" weight="700" maxFontSizeMultiplier={1.2}>
+          <Txt variant="caption" weight="700" maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 13 }}>
             {count > 99 ? '99+' : String(count)}
           </Txt>
         </View>
@@ -195,17 +314,21 @@ function PushInvite() {
   if (Platform.OS === 'web' || status !== 'undetermined') return null;
 
   return (
-    <Slip style={{ gap: space.m }}>
-      <Txt tone="ink" variant="lead" weight="600">
-        Ti avvisiamo quando è pronto
-      </Txt>
-      <Txt tone="inkMuted">
+    <Card style={{ gap: space.m }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <IconTile>
+          <IconBell size={18} />
+        </IconTile>
+        <Txt weight="600" style={{ flex: 1 }}>
+          Ti avvisiamo quando è pronto
+        </Txt>
+      </View>
+      <Txt variant="small" tone="secondary">
         Notifiche solo per prenotazioni, preventivi, riparazione pronta e pagamenti. Nessuna pubblicità senza il tuo consenso.
       </Txt>
-      {message ? <Txt tone="inkAlert">{message}</Txt> : null}
+      {message ? <Txt tone="alert">{message}</Txt> : null}
       <Button
         label="Attiva le notifiche"
-        variant="ink"
         busy={busy}
         onPress={async () => {
           setBusy(true);
@@ -215,6 +338,6 @@ function PushInvite() {
           else setMessage(r.message);
         }}
       />
-    </Slip>
+    </Card>
   );
 }

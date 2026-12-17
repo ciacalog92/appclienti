@@ -21,43 +21,80 @@ export function Choices<T extends string>({
   const t = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.s }}>
-      <Txt variant="small" tone="secondary" weight="600">
+      <Txt variant="small" tone="secondary" weight="500" style={{ marginLeft: 4 }}>
         {label}
       </Txt>
-      <View style={wrap ? { flexDirection: 'row', flexWrap: 'wrap', gap: space.s } : { gap: space.s }}>
-        {options.map((o) => {
-          const selected = o.value === value;
-          return (
-            <Pressable
-              key={o.value}
-              onPress={() => onChange(o.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              accessibilityLabel={o.detail ? `${o.label}. ${o.detail}` : o.label}
-              style={({ pressed }) => ({
-                minHeight: t.minTouch,
-                justifyContent: 'center',
-                paddingHorizontal: space.l,
-                paddingVertical: space.s,
-                borderRadius: radius.bottone,
-                borderWidth: 1.5,
-                borderColor: selected ? palette.oro : palette.filetto,
-                backgroundColor: selected ? palette.oro : pressed ? palette.neroRialzato : 'transparent',
-                alignSelf: wrap ? 'auto' : 'stretch',
-              })}
-            >
-              <Txt tone={selected ? 'onGold' : 'primary'} weight="600">
-                {o.label}
-              </Txt>
-              {o.detail ? (
-                <Txt variant="small" tone={selected ? 'onGold' : 'secondary'}>
-                  {o.detail}
+      {wrap ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          {options.map((o) => {
+            const selected = o.value === value;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => onChange(o.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={o.detail ? `${o.label}. ${o.detail}` : o.label}
+                style={({ pressed }) => ({
+                  minHeight: t.minTouch - 6,
+                  justifyContent: 'center',
+                  paddingHorizontal: space.l,
+                  paddingVertical: space.s,
+                  borderRadius: radius.campo,
+                  borderWidth: 1.5,
+                  borderColor: selected ? palette.oro : 'transparent',
+                  backgroundColor: selected ? palette.oroVelo : pressed ? palette.neroRialzato2 : palette.neroRialzato,
+                })}
+              >
+                <Txt tone={selected ? 'gold' : 'primary'} weight={selected ? '600' : '500'}>
+                  {o.label}
                 </Txt>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+                {o.detail ? (
+                  <Txt variant="small" tone="secondary">
+                    {o.detail}
+                  </Txt>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden' }}>
+          {options.map((o, i) => {
+            const selected = o.value === value;
+            return (
+              <Pressable
+                key={o.value}
+                onPress={() => onChange(o.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={o.detail ? `${o.label}. ${o.detail}` : o.label}
+                style={({ pressed }) => ({
+                  minHeight: t.minTouch - 6,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.m,
+                  paddingHorizontal: space.l,
+                  paddingVertical: space.m - 1,
+                  backgroundColor: pressed ? palette.neroRialzato2 : 'transparent',
+                  borderTopWidth: i ? 0.5 : 0,
+                  borderTopColor: palette.filetto,
+                })}
+              >
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Txt weight={selected ? '600' : '400'}>{o.label}</Txt>
+                  {o.detail ? (
+                    <Txt variant="small" tone="secondary">
+                      {o.detail}
+                    </Txt>
+                  ) : null}
+                </View>
+                <View style={{ width: 22, alignItems: 'center' }}>{selected ? <IconCheck size={20} color={palette.oro} /> : null}</View>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
@@ -85,18 +122,18 @@ export function Checkbox({
     >
       <View
         style={{
-          width: 26 * t.scale,
-          height: 26 * t.scale,
-          marginTop: 1,
-          borderRadius: 4,
-          borderWidth: 1.5,
-          borderColor: palette.oro,
+          width: 24 * t.scale,
+          height: 24 * t.scale,
+          marginTop: 0,
+          borderRadius: 12 * t.scale,
+          borderWidth: checked ? 0 : 1.5,
+          borderColor: palette.avorioTenue,
           backgroundColor: checked ? palette.oro : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {checked ? <IconCheck size={18 * t.scale} /> : null}
+        {checked ? <IconCheck size={15 * t.scale} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt>{label}</Txt>
@@ -141,9 +178,9 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: palette.filetto, true: palette.oro }}
+        trackColor={{ false: '#39393D', true: palette.oro }}
         thumbColor={palette.avorio}
-        ios_backgroundColor={palette.filetto}
+        ios_backgroundColor="#39393D"
       />
     </View>
   );

@@ -393,7 +393,7 @@ fatture/ricevute 10 anni · account cancellato: anonimizzazione immediata.
 | Documenti | Elenco e download con link firmato a scadenza |
 | Assistenza | Ticket e chat testuale con il negozio |
 | Privacy | Consensi separati, esportazione dati, cancellazione account, audit |
-| App | Expo Router con tutte le schermate sopra, insegna nero/oro, foglietti chiari per prezzi e documenti, modalità testo grande, VoiceOver/TalkBack, icona B oro su nero, strumenti demo che simulano il gestionale |
+| App | Expo Router con tutte le schermate sopra, stile iPhone scuro con oro del marchio, superfici chiare per prezzi e documenti, modalità testo grande, VoiceOver/TalkBack, icona B oro su nero (senza cornici), strumenti demo che simulano il gestionale |
 | Test | Autenticazione, permessi, prenotazione, pagamento, push, preventivo, cancellazione account, adapter Supabase/PocketBase, controllo "nessun prezzo fisso nell'app" |
 
 **Per andare online con la Fase 1 servono ancora**: account Apple Developer e

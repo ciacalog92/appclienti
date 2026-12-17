@@ -5,7 +5,7 @@ import { errorMessage, post } from '../../lib/api';
 import { useBookings, useMeta, useRepairs, useTickets } from '../../lib/data';
 import { notify } from '../../lib/dialog';
 import { refreshAfterChange } from '../../lib/query';
-import { Button, Empty, ListRow, Screen, Section, Txt } from '../../ui';
+import { Button, Empty, Group, ListRow, Screen, Section, Txt } from '../../ui';
 
 /**
  * Strumenti della versione dimostrativa: fanno quello che in produzione fa il
@@ -42,16 +42,18 @@ export default function Demo() {
 
       <Section title="Fai avanzare una riparazione">
         {open.length ? (
-          open.map((r, i) => (
-            <ListRow
-              key={r.id}
-              title={`${r.device.model}, ${r.statusLabel.toLowerCase()}`}
-              subtitle={`Pratica ${r.code}`}
-              accessibilityHint="Porta la riparazione allo stato successivo"
-              onPress={() => run.mutate({ path: `/demo/repairs/${r.id}/advance`, done: 'Stato aggiornato.', open: routes.repair(r.id) })}
-              last={i === open.length - 1}
-            />
-          ))
+          <Group>
+            {open.map((r, i) => (
+              <ListRow
+                key={r.id}
+                title={`${r.device.model}, ${r.statusLabel.toLowerCase()}`}
+                subtitle={`Pratica ${r.code}`}
+                accessibilityHint="Porta la riparazione allo stato successivo"
+                onPress={() => run.mutate({ path: `/demo/repairs/${r.id}/advance`, done: 'Stato aggiornato.', open: routes.repair(r.id) })}
+                last={i === open.length - 1}
+              />
+            ))}
+          </Group>
         ) : (
           <Txt tone="secondary">Nessuna riparazione in corso.</Txt>
         )}
@@ -59,16 +61,18 @@ export default function Demo() {
 
       <Section title="Accetta in negozio una prenotazione">
         {active.length ? (
-          active.map((b, i) => (
-            <ListRow
-              key={b.id}
-              title={b.device.model}
-              subtitle={b.problemLabel}
-              accessibilityHint="Simula l’arrivo del cliente al banco: nasce la riparazione"
-              onPress={() => run.mutate({ path: `/demo/bookings/${b.id}/check-in`, done: 'Dispositivo accettato in negozio.' })}
-              last={i === active.length - 1}
-            />
-          ))
+          <Group>
+            {active.map((b, i) => (
+              <ListRow
+                key={b.id}
+                title={b.device.model}
+                subtitle={b.problemLabel}
+                accessibilityHint="Simula l’arrivo del cliente al banco: nasce la riparazione"
+                onPress={() => run.mutate({ path: `/demo/bookings/${b.id}/check-in`, done: 'Dispositivo accettato in negozio.' })}
+                last={i === active.length - 1}
+              />
+            ))}
+          </Group>
         ) : (
           <Txt tone="secondary">Nessuna prenotazione attiva.</Txt>
         )}
@@ -76,15 +80,17 @@ export default function Demo() {
 
       <Section title="Risposta del negozio in chat">
         {waiting.length ? (
-          waiting.map((t, i) => (
-            <ListRow
-              key={t.id}
-              title={t.subject}
-              subtitle={t.statusLabel}
-              onPress={() => run.mutate({ path: `/demo/tickets/${t.id}/reply`, done: 'Il tecnico ha risposto.', open: routes.ticket(t.id) })}
-              last={i === waiting.length - 1}
-            />
-          ))
+          <Group>
+            {waiting.map((t, i) => (
+              <ListRow
+                key={t.id}
+                title={t.subject}
+                subtitle={t.statusLabel}
+                onPress={() => run.mutate({ path: `/demo/tickets/${t.id}/reply`, done: 'Il tecnico ha risposto.', open: routes.ticket(t.id) })}
+                last={i === waiting.length - 1}
+              />
+            ))}
+          </Group>
         ) : (
           <Txt tone="secondary">Nessuna conversazione aperta.</Txt>
         )}

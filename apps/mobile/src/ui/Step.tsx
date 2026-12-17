@@ -16,9 +16,7 @@ export function Step({ n, title, done, children }: { n: number; title: string; d
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderWidth: 1.5,
-            borderColor: palette.oro,
-            backgroundColor: done ? palette.oro : 'transparent',
+            backgroundColor: done ? palette.oro : palette.oroVelo,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -27,7 +25,7 @@ export function Step({ n, title, done, children }: { n: number; title: string; d
             {String(n)}
           </Txt>
         </View>
-        <Txt serif variant="h3" tone="gold" style={{ flex: 1 }}>
+        <Txt variant="h3" style={{ flex: 1 }}>
           {title}
         </Txt>
       </View>

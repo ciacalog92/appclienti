@@ -9,6 +9,7 @@ import {
 } from '@bottega/shared';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, radius, space } from '../theme/tokens';
+import { IconCheck } from './Icons';
 import { Txt } from './Txt';
 
 /**
@@ -26,7 +27,7 @@ export function RepairTimeline({ repair }: { repair: RepairDTO }) {
     ? [...REPAIR_PROGRESS.filter((s) => seen.has(s)), 'cancelled']
     : REPAIR_PROGRESS.filter((s) => !optional.includes(s) || seen.has(s) || s === repair.status || (s === 'awaiting_approval' && !!repair.quote));
   const currentIndex = steps.indexOf(repair.status);
-  const node = 30 * t.scale;
+  const node = 22 * t.scale;
 
   return (
     <View accessibilityRole="list" accessibilityLabel="Avanzamento della riparazione">
@@ -49,22 +50,20 @@ export function RepairTimeline({ repair }: { repair: RepairDTO }) {
                   width: node,
                   height: node,
                   borderRadius: node / 2,
-                  borderWidth: 1.5,
+                  borderWidth: state === 'done' ? 0 : 2,
                   borderColor: state === 'next' ? palette.filetto : status === 'cancelled' ? palette.sienaSulNero : palette.oro,
                   backgroundColor: state === 'done' ? palette.oro : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Txt variant="small" weight="700" tone={state === 'done' ? 'onGold' : state === 'current' ? 'gold' : 'tertiary'} tabular>
-                  {String(i + 1)}
-                </Txt>
+                {state === 'done' ? <IconCheck size={node * 0.62} /> : state === 'current' ? <View style={{ width: node * 0.4, height: node * 0.4, borderRadius: node, backgroundColor: palette.oro }} /> : null}
               </View>
               {!isLast ? (
-                <View style={{ width: 1.5, flex: 1, minHeight: space.l, backgroundColor: state === 'done' ? palette.oro : palette.filetto }} />
+                <View style={{ width: 2, flex: 1, minHeight: space.l, marginVertical: 3, borderRadius: 1, backgroundColor: state === 'done' ? palette.oro : palette.filetto }} />
               ) : null}
             </View>
-            <View style={{ flex: 1, paddingBottom: isLast ? 0 : space.l, paddingTop: 3, gap: 2 }}>
+            <View style={{ flex: 1, paddingBottom: isLast ? 0 : space.l, paddingTop: 0, gap: 2 }}>
               <Txt variant={state === 'current' ? 'lead' : 'body'} weight={state === 'current' ? '700' : '500'} tone={state === 'next' ? 'tertiary' : 'primary'}>
                 {REPAIR_STATUS_LABELS[status]}
               </Txt>
@@ -97,7 +96,7 @@ function EventDetail({ event }: { event: RepairEventDTO }) {
               key={p.id}
               source={{ uri: p.url }}
               accessibilityLabel={p.caption ?? (p.stage === 'before' ? 'Foto prima della riparazione' : 'Foto dopo la riparazione')}
-              style={{ width: 96, height: 96, borderRadius: radius.carta, backgroundColor: palette.neroRialzato }}
+              style={{ width: 96, height: 96, borderRadius: radius.campo, backgroundColor: palette.neroRialzato }}
             />
           ))}
         </View>

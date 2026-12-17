@@ -14,13 +14,15 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   full?: boolean;
 }
 
-const styles: Record<Variant, { bg: string; bgPressed: string; border: string; text: 'onGold' | 'gold' | 'alert' | 'primary' | 'ink' }> = {
-  primary: { bg: palette.oro, bgPressed: palette.oroPremuto, border: palette.oro, text: 'onGold' },
-  secondary: { bg: 'transparent', bgPressed: palette.neroRialzato, border: palette.oro, text: 'gold' },
-  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato, border: 'transparent', text: 'gold' },
-  danger: { bg: 'transparent', bgPressed: palette.neroRialzato, border: palette.sienaSulNero, text: 'alert' },
-  /** Bottone scuro da usare sopra la carta. */
-  ink: { bg: palette.nero, bgPressed: palette.neroRialzato, border: palette.nero, text: 'primary' },
+const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'gold' | 'alert' | 'primary' }> = {
+  /** Bottone pieno d'oro: l'azione principale della schermata. */
+  primary: { bg: palette.oro, bgPressed: palette.oroPremuto, text: 'onGold' },
+  /** Bottone grigio con testo d'oro, come i bottoni "tinted" di iOS. */
+  secondary: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'gold' },
+  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato, text: 'gold' },
+  danger: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'alert' },
+  /** Bottone scuro sopra le superfici chiare. */
+  ink: { bg: palette.inchiostro, bgPressed: '#3A3A3C', text: 'primary' },
 };
 
 export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, ...rest }: ButtonProps) {
@@ -43,16 +45,15 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
         paddingHorizontal: space.xl,
         paddingVertical: space.s,
         borderRadius: radius.bottone,
-        borderWidth: 1.5,
-        borderColor: s.border,
         backgroundColor: pressed ? s.bgPressed : s.bg,
-        opacity: off && !busy ? 0.45 : 1,
+        opacity: off && !busy ? 0.4 : 1,
+        transform: [{ scale: pressed && variant !== 'quiet' ? 0.985 : 1 }],
       })}
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         {busy ? <ActivityIndicator color={variant === 'primary' ? palette.nero : palette.oro} /> : null}
-        <Txt variant={t.senior ? 'lead' : 'body'} tone={s.text} weight="600" align="center">
+        <Txt variant="body" tone={s.text} weight="600" align="center">
           {label}
         </Txt>
       </View>

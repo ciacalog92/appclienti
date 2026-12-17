@@ -1,6 +1,6 @@
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
-import { fonts, palette, type TypeVariant } from '../theme/tokens';
+import { palette, type TypeVariant } from '../theme/tokens';
 
 export type Tone = 'primary' | 'secondary' | 'tertiary' | 'gold' | 'alert' | 'success' | 'ink' | 'inkMuted' | 'inkGold' | 'inkAlert' | 'inkSuccess' | 'onGold';
 
@@ -19,10 +19,21 @@ const toneColor: Record<Tone, string> = {
   onGold: palette.nero,
 };
 
+const defaultWeight: Record<TypeVariant, TextStyle['fontWeight']> = {
+  display: '700',
+  h1: '700',
+  h2: '700',
+  h3: '600',
+  lead: '600',
+  body: '400',
+  small: '400',
+  caption: '400',
+};
+
 export interface TxtProps extends TextProps {
   variant?: TypeVariant;
   tone?: Tone;
-  /** Carattere dell'insegna (Bodoni). Solo per titoli dal corpo 20 in su. */
+  /** Titolo enfatizzato (grassetto). Nome storico: non è più un carattere graziato. */
   serif?: boolean;
   weight?: TextStyle['fontWeight'];
   /** Cifre a larghezza fissa per importi e orari. */
@@ -36,12 +47,12 @@ export function Txt({ variant = 'body', tone = 'primary', serif, weight, tabular
   return (
     <Text
       accessibilityRole={isHeading ? 'header' : undefined}
-      maxFontSizeMultiplier={serif ? 1.6 : 2.4}
+      maxFontSizeMultiplier={isHeading ? 1.6 : 2.4}
       {...rest}
       style={[
         t.type(variant),
-        { color: toneColor[tone], textAlign: align },
-        serif ? { fontFamily: fonts.insegna } : { fontWeight: weight ?? (isHeading || variant === 'h3' ? '600' : '400') },
+        { color: toneColor[tone], textAlign: align, fontWeight: weight ?? (serif ? '700' : defaultWeight[variant]) },
+        isHeading ? { letterSpacing: variant === 'display' ? 0.35 : 0.2 } : null,
         tabular ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}

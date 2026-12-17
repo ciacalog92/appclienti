@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { REPAIR_TERMINAL_STATUSES, formatDate, formatTime, formatWeekday, routes } from '@bottega/shared';
 import { useBookings, useRepairs } from '../../../lib/data';
-import { Button, Empty, ErrorNote, ListRow, Loading, Pill, Screen, Section } from '../../../ui';
+import { Button, Empty, ErrorNote, Group, ListRow, Loading, Pill, Screen, Section } from '../../../ui';
 
 export default function Riparazioni() {
   const repairs = useRepairs();
@@ -12,13 +12,14 @@ export default function Riparazioni() {
   const loading = repairs.isPending || bookings.isPending;
 
   return (
-    <Screen onRefresh={() => Promise.all([repairs.refetch(), bookings.refetch()])} refreshing={repairs.isRefetching || bookings.isRefetching}>
+    <Screen edges={['top']} title="Riparazioni" onRefresh={() => Promise.all([repairs.refetch(), bookings.refetch()])} refreshing={repairs.isRefetching || bookings.isRefetching}>
       <Button label="Prenota una riparazione" onPress={() => router.push(routes.newBooking())} />
       {loading ? <Loading /> : null}
       {repairs.error ? <ErrorNote error={repairs.error} onRetry={() => repairs.refetch()} /> : null}
 
       {upcoming.length ? (
         <Section title="Appuntamenti">
+          <Group>
           {upcoming.map((b, i) => (
             <ListRow
               key={b.id}
@@ -30,11 +31,13 @@ export default function Riparazioni() {
               last={i === upcoming.length - 1}
             />
           ))}
+          </Group>
         </Section>
       ) : null}
 
       {open.length ? (
         <Section title="In corso">
+          <Group>
           {open.map((r, i) => (
             <ListRow
               key={r.id}
@@ -46,11 +49,13 @@ export default function Riparazioni() {
               last={i === open.length - 1}
             />
           ))}
+          </Group>
         </Section>
       ) : null}
 
       {closed.length ? (
         <Section title="Concluse">
+          <Group>
           {closed.map((r, i) => (
             <ListRow
               key={r.id}
@@ -61,6 +66,7 @@ export default function Riparazioni() {
               last={i === closed.length - 1}
             />
           ))}
+          </Group>
         </Section>
       ) : null}
 

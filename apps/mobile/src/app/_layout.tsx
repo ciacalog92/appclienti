@@ -1,7 +1,4 @@
-import { BodoniModa_400Regular_Italic } from '@expo-google-fonts/bodoni-moda/400Regular_Italic';
-import { BodoniModa_600SemiBold } from '@expo-google-fonts/bodoni-moda/600SemiBold';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -21,13 +18,12 @@ WebBrowser.maybeCompleteAuthSession();
 configureForegroundPresentation();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ BodoniModa_600SemiBold, BodoniModa_400Regular_Italic });
   return (
     <SafeAreaProvider style={{ backgroundColor: palette.nero }}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <PrefsProvider>
-            <Root ready={fontsLoaded || !!fontError} />
+            <Root />
           </PrefsProvider>
         </AuthProvider>
       </QueryClientProvider>
@@ -35,10 +31,10 @@ export default function RootLayout() {
   );
 }
 
-function Root({ ready }: { ready: boolean }) {
+function Root() {
   const { status } = useAuth();
   const { senior } = usePrefs();
-  const loaded = ready && status !== 'loading';
+  const loaded = status !== 'loading';
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});

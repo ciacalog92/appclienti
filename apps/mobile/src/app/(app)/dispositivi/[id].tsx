@@ -8,7 +8,7 @@ import { useDevice } from '../../../lib/data';
 import { confirm, notify } from '../../../lib/dialog';
 import { refreshAfterChange } from '../../../lib/query';
 import { palette, space } from '../../../theme/tokens';
-import { Button, DocumentList, Empty, Field, ListRow, Pill, Screen, ScreenState, Section, Slip, SlipRow, Tessera, Txt } from '../../../ui';
+import { Button, DocumentList, Empty, Field, Group, ListRow, Pill, Screen, ScreenState, Section, Slip, SlipRow, Tessera, Txt } from '../../../ui';
 
 export default function Passaporto() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,15 +49,17 @@ export default function Passaporto() {
 
       <Section title="Garanzie">
         {d.warranties.length ? (
-          d.warranties.map((w, i) => (
-            <ListRow
-              key={`${w.kind}-${i}`}
-              title={w.label}
-              subtitle={w.active ? `Valida fino al ${formatDate(w.until)}` : `Scaduta il ${formatDate(w.until)}`}
-              right={w.active ? <Pill label={w.daysLeft <= 30 ? `${w.daysLeft} giorni` : 'Attiva'} kind={w.daysLeft <= 30 ? 'action' : 'success'} /> : null}
-              last={i === d.warranties.length - 1}
-            />
-          ))
+          <Group>
+            {d.warranties.map((w, i) => (
+              <ListRow
+                key={`${w.kind}-${i}`}
+                title={w.label}
+                subtitle={w.active ? `Valida fino al ${formatDate(w.until)}` : `Scaduta il ${formatDate(w.until)}`}
+                right={w.active ? <Pill label={w.daysLeft <= 30 ? `${w.daysLeft} giorni` : 'Attiva'} kind={w.daysLeft <= 30 ? 'action' : 'success'} /> : null}
+                last={i === d.warranties.length - 1}
+              />
+            ))}
+          </Group>
         ) : (
           <Txt tone="secondary">Inserisci la data di acquisto per calcolare la garanzia.</Txt>
         )}
@@ -102,16 +104,18 @@ export default function Passaporto() {
 
       <Section title="Riparazioni">
         {d.repairs.length ? (
-          d.repairs.map((r, i) => (
-            <ListRow
-              key={r.id}
-              title={r.problemSummary}
-              subtitle={`${r.statusLabel}, ${formatDate(r.completedAt ?? r.intakeAt)}`}
-              meta={`Pratica ${r.code}`}
-              onPress={() => router.push(routes.repair(r.id))}
-              last={i === d.repairs.length - 1}
-            />
-          ))
+          <Group>
+            {d.repairs.map((r, i) => (
+              <ListRow
+                key={r.id}
+                title={r.problemSummary}
+                subtitle={`${r.statusLabel}, ${formatDate(r.completedAt ?? r.intakeAt)}`}
+                meta={`Pratica ${r.code}`}
+                onPress={() => router.push(routes.repair(r.id))}
+                last={i === d.repairs.length - 1}
+              />
+            ))}
+          </Group>
         ) : (
           <Empty text="Nessuna riparazione registrata per questo dispositivo." />
         )}
@@ -133,28 +137,26 @@ export default function Passaporto() {
             <Button label="Salva" busy={update.isPending} onPress={() => update.mutate({ nickname: nickname.trim() || null })} />
             <Button label="Annulla" variant="quiet" onPress={() => setEditing(false)} />
           </View>
-        ) : (
-          <Button
-            label="Rinomina"
-            variant="secondary"
-            onPress={() => {
-              setNickname(d.nickname ?? '');
-              setEditing(true);
+        ) : null}
+        <Group footer={update.error ? <Txt tone="alert">{errorMessage(update.error)}</Txt> : undefined}>
+          {!editing ? (
+            <ListRow
+              title="Rinomina"
+              onPress={() => {
+                setNickname(d.nickname ?? '');
+                setEditing(true);
+              }}
+            />
+          ) : null}
+          {!d.isPrimary ? <ListRow title="Imposta come principale" onPress={() => update.mutate({ isPrimary: true })} /> : null}
+          <ListRow
+            title="Rimuovi dal mio account"
+            destructive
+            onPress={async () => {
+              if (await confirm('Rimuovere il dispositivo?', 'Lo storico delle riparazioni resta nei documenti fiscali del negozio.', 'Rimuovi', true)) remove.mutate();
             }}
           />
-        )}
-        {!d.isPrimary ? (
-          <Button label="Imposta come principale" variant="secondary" busy={update.isPending} onPress={() => update.mutate({ isPrimary: true })} />
-        ) : null}
-        {update.error ? <Txt tone="alert">{errorMessage(update.error)}</Txt> : null}
-        <Button
-          label="Rimuovi dal mio account"
-          variant="danger"
-          busy={remove.isPending}
-          onPress={async () => {
-            if (await confirm('Rimuovere il dispositivo?', 'Lo storico delle riparazioni resta nei documenti fiscali del negozio.', 'Rimuovi', true)) remove.mutate();
-          }}
-        />
+        </Group>
       </Section>
     </Screen>
   );

@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { useTheme } from '../theme/ThemeProvider';
 import { palette, space } from '../theme/tokens';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 
 /**
- * Contenitore di ogni schermata: fondo nero, margini, scorrimento,
- * aggiornamento a trascinamento e la fascia DEMO quando i dati sono di prova.
+ * Contenitore di ogni schermata: fondo nero, margini come iOS (16 pt),
+ * titolo grande facoltativo, aggiornamento a trascinamento, avviso DEMO.
  */
 export function Screen({
   children,
@@ -17,6 +16,8 @@ export function Screen({
   edges = ['bottom'],
   scroll = true,
   footer,
+  title,
+  headerRight,
   ...rest
 }: {
   children: ReactNode;
@@ -26,11 +27,21 @@ export function Screen({
   scroll?: boolean;
   /** Azioni fisse in basso (es. "Approva"). */
   footer?: ReactNode;
+  /** Titolo grande in cima, per le schermate principali. */
+  title?: string;
+  headerRight?: ReactNode;
 } & Pick<ScrollViewProps, 'keyboardShouldPersistTaps'>) {
-  const t = useTheme();
-  const pad = Math.round(space.l * (t.senior ? 1.15 : 1));
+  const pad = space.l;
   const body = (
-    <View style={{ gap: space.xxl, padding: pad, paddingBottom: space.huge }}>
+    <View style={{ gap: space.xxl, paddingHorizontal: pad, paddingTop: title ? space.s : space.l, paddingBottom: space.huge }}>
+      {title ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.m, marginBottom: -space.s }}>
+          <Txt variant="display" style={{ flex: 1 }}>
+            {title}
+          </Txt>
+          {headerRight}
+        </View>
+      ) : null}
       <DemoBanner />
       {children}
     </View>
@@ -52,7 +63,7 @@ export function Screen({
         <View style={{ flex: 1 }}>{children}</View>
       )}
       {footer ? (
-        <View style={{ padding: pad, paddingTop: space.m, gap: space.s, borderTopWidth: 1, borderTopColor: palette.filetto, backgroundColor: palette.nero }}>
+        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: 'rgba(18,18,18,0.96)' }}>
           {footer}
         </View>
       ) : null}
@@ -75,10 +86,9 @@ export function Section({ title, children, action }: { title?: string; children:
   );
 }
 
-
 export function SectionTitle({ children }: { children: string }) {
   return (
-    <Txt serif variant="h3" tone="gold" accessibilityRole="header">
+    <Txt variant="h3" weight="700" accessibilityRole="header">
       {children}
     </Txt>
   );

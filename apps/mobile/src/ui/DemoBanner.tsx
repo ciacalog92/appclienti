@@ -3,7 +3,7 @@ import { useMeta } from '../lib/data';
 import { palette, radius, space } from '../theme/tokens';
 import { Txt } from './Txt';
 
-/** Fascia ben visibile quando l'API è in modalità dimostrativa. */
+/** Avviso discreto ma sempre presente quando l'API è in modalità dimostrativa. */
 export function DemoBanner() {
   const { data } = useMeta();
   if (!data?.demoMode) return null;
@@ -12,25 +12,15 @@ export function DemoBanner() {
       accessible
       accessibilityRole="text"
       accessibilityLabel="Versione dimostrativa. Dati di prova, nessun pagamento reale."
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.s,
-        borderWidth: 1,
-        borderStyle: 'dashed',
-        borderColor: palette.oro,
-        borderRadius: radius.carta,
-        paddingHorizontal: space.m,
-        paddingVertical: space.s,
-      }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, alignSelf: 'flex-start', backgroundColor: palette.oroVelo, borderRadius: radius.chip, paddingLeft: 4, paddingRight: space.m, paddingVertical: 4 }}
     >
-      <View style={{ backgroundColor: palette.oro, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 }}>
+      <View style={{ backgroundColor: palette.oro, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 1 }}>
         <Txt variant="caption" tone="onGold" weight="700">
           Demo
         </Txt>
       </View>
-      <Txt variant="small" tone="secondary" style={{ flex: 1 }}>
-        Dati di prova. Nessun pagamento è reale.
+      <Txt variant="caption" tone="gold" weight="500">
+        Dati di prova, nessun pagamento reale
       </Txt>
     </View>
   );

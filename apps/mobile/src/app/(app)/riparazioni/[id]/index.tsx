@@ -12,8 +12,9 @@ import {
   Button,
   DocumentList,
   Field,
-  ListRow,
+  Group, ListRow,
   Pill,
+  Card,
   ReceiptRule,
   RepairTimeline,
   Screen,
@@ -71,17 +72,21 @@ export default function Riparazione() {
       ) : null}
 
       <Section title="Avanzamento">
-        <RepairTimeline repair={r} />
+        <Card>
+          <RepairTimeline repair={r} />
+        </Card>
       </Section>
 
       {r.quote && !r.quote.canDecide ? (
         <Section title="Preventivo">
-          <ListRow
-            title={`Versione ${r.quote.version}: ${r.quote.statusLabel.toLowerCase()}`}
-            subtitle={`Totale ${formatEuro(r.quote.totalCents)}`}
-            onPress={() => router.push(routes.repairQuote(r.id))}
-            last
-          />
+          <Group>
+            <ListRow
+              title={`Versione ${r.quote.version}: ${r.quote.statusLabel.toLowerCase()}`}
+              subtitle={`Totale ${formatEuro(r.quote.totalCents)}`}
+              onPress={() => router.push(routes.repairQuote(r.id))}
+              last
+            />
+          </Group>
         </Section>
       ) : null}
 

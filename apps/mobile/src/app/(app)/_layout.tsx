@@ -15,10 +15,10 @@ export default function AppLayout() {
       <Stack.Screen name="prenota" options={{ title: 'Prenota' }} />
       <Stack.Screen name="prenotazioni/[id]" options={{ title: 'Prenotazione' }} />
       <Stack.Screen name="pagamento" options={{ title: 'Pagamento', presentation: 'modal' }} />
-      <Stack.Screen name="piani/index" options={{ title: 'Piani' }} />
+      <Stack.Screen name="piani/index" options={{ headerLargeTitle: true, title: 'Piani' }} />
       <Stack.Screen name="piani/[code]" options={{ title: 'Piano' }} />
-      <Stack.Screen name="documenti" options={{ title: 'Documenti' }} />
-      <Stack.Screen name="notifiche" options={{ title: 'Notifiche' }} />
+      <Stack.Screen name="documenti" options={{ headerLargeTitle: true, title: 'Documenti' }} />
+      <Stack.Screen name="notifiche" options={{ headerLargeTitle: true, title: 'Notifiche' }} />
       <Stack.Screen name="assistenza/[id]" options={{ title: 'Conversazione' }} />
       <Stack.Screen name="assistenza/nuovo" options={{ title: 'Nuova richiesta', presentation: 'modal' }} />
       <Stack.Screen name="impostazioni/privacy" options={{ title: 'Privacy e consensi' }} />

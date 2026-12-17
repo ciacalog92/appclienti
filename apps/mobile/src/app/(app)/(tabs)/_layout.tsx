@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { Platform, Text, useWindowDimensions, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../theme/ThemeProvider';
-import { fonts, palette } from '../../../theme/tokens';
+import { palette } from '../../../theme/tokens';
 import { IconBottega, IconChat, IconDevice, IconPerson, IconWrench } from '../../../ui';
 
 type Icon = ComponentType<{ size?: number; color?: string }>;
@@ -13,47 +13,54 @@ const LONGEST = Math.max(...TITLES.map((x) => x.length));
 
 /** Etichetta su una riga: su iPhone e Android si restringe quanto basta invece di troncarsi. */
 const label = (title: string, fontSize: number) => ({ color }: { color: ColorValue }) => (
-  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ color, fontSize, fontWeight: '600' }}>
+  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.3} style={{ color, fontSize, fontWeight: '500', marginTop: 2 }}>
     {title}
   </Text>
 );
 
-const tab = (title: string, Icon: Icon, fontSize: number) => ({
+const tab = (title: string, Icon: Icon, fontSize: number, iconSize: number) => ({
   title,
   tabBarLabel: label(title, fontSize),
   tabBarAccessibilityLabel: title,
-  tabBarIcon: ({ color, size }: { color: unknown; size: number }) => <Icon color={typeof color === 'string' ? color : undefined} size={size} />,
+  tabBarIcon: ({ color }: { color: unknown }) => <Icon color={typeof color === 'string' ? color : undefined} size={iconSize} />,
 });
 
+/** Barra delle schede come quella di iOS: scura, traslucida, filetto sottile, etichette piccole. */
 export default function TabsLayout() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const height = (t.senior ? 70 : 60) + insets.bottom;
   const { width } = useWindowDimensions();
-  const wanted = t.senior ? 14 : 12;
+  const wanted = t.senior ? 13 : 10.5;
   // Sul web adjustsFontSizeToFit non fa nulla: si stima la misura che entra nella scheda.
-  const fs = Platform.OS === 'web' ? Math.max(11, Math.min(wanted, Math.floor((width / TITLES.length - 6) / (LONGEST * 0.56)))) : wanted;
+  const fs = Platform.OS === 'web' ? Math.min(wanted, Math.floor((width / TITLES.length - 6) / (LONGEST * 0.55))) : wanted;
+  const iconSize = t.senior ? 28 : 25;
+  const bottom = Math.max(insets.bottom, 10);
+  const height = (t.senior ? 68 : 60) + bottom;
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: palette.nero },
-        headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: fonts.insegna, color: palette.oro, fontSize: t.senior ? 26 : 22 },
-        headerTitleAlign: 'left',
+        headerShown: false,
         sceneStyle: { backgroundColor: palette.nero },
-        tabBarStyle: { backgroundColor: palette.nero, borderTopColor: palette.filetto, height, paddingTop: 6 },
+        tabBarStyle: {
+          backgroundColor: 'rgba(22,22,23,0.94)',
+          borderTopColor: palette.filetto,
+          borderTopWidth: 0.5,
+          height,
+          paddingTop: 6,
+          paddingBottom: bottom,
+          ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as object) : null),
+        },
         tabBarActiveTintColor: palette.oro,
-        tabBarInactiveTintColor: palette.avorioTenue,
+        tabBarInactiveTintColor: '#8E8E93',
         tabBarItemStyle: { paddingHorizontal: 0 },
-        tabBarIconStyle: t.senior ? { transform: [{ scale: 1.15 }] } : undefined,
         tabBarAllowFontScaling: true,
       }}
     >
-      <Tabs.Screen name="index" options={{ ...tab(TITLES[0], IconBottega, fs), headerShown: false }} />
-      <Tabs.Screen name="dispositivi" options={tab(TITLES[1], IconDevice, fs)} />
-      <Tabs.Screen name="riparazioni" options={tab(TITLES[2], IconWrench, fs)} />
-      <Tabs.Screen name="assistenza" options={tab(TITLES[3], IconChat, fs)} />
-      <Tabs.Screen name="profilo" options={tab(TITLES[4], IconPerson, fs)} />
+      <Tabs.Screen name="index" options={tab(TITLES[0], IconBottega, fs, iconSize)} />
+      <Tabs.Screen name="dispositivi" options={tab(TITLES[1], IconDevice, fs, iconSize)} />
+      <Tabs.Screen name="riparazioni" options={tab(TITLES[2], IconWrench, fs, iconSize)} />
+      <Tabs.Screen name="assistenza" options={tab(TITLES[3], IconChat, fs, iconSize)} />
+      <Tabs.Screen name="profilo" options={tab(TITLES[4], IconPerson, fs, iconSize)} />
     </Tabs>
   );
 }

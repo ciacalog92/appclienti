@@ -27,6 +27,9 @@ export default function AppLayout() {
       <Stack.Screen name="impostazioni/telefono" options={{ title: 'Numero di telefono' }} />
       <Stack.Screen name="diagnosi/index" options={{ title: 'Diagnosi guidata' }} />
       <Stack.Screen name="diagnosi/[id]" options={{ title: 'Diagnosi' }} />
+      <Stack.Screen name="gruppi/index" options={{ headerLargeTitle: true, title: 'Famiglia e azienda' }} />
+      <Stack.Screen name="gruppi/[id]" options={{ title: 'Gruppo' }} />
+      <Stack.Screen name="invito/[code]" options={{ title: 'Invito', presentation: 'modal' }} />
       <Stack.Screen name="demo" options={{ title: 'Strumenti demo' }} />
     </Stack>
   );

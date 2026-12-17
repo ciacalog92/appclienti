@@ -10,6 +10,8 @@ import type {
   LocationDTO,
   MetaDTO,
   NotificationDTO,
+  OrgDetailDTO,
+  OrgSummaryDTO,
   Paginated,
   PaymentDTO,
   PlanDTO,
@@ -52,6 +54,8 @@ export const keys = {
   sessions: ['sessions'] as const,
   diagnoses: ['diagnoses'] as const,
   diagnosis: (id: string) => ['diagnoses', id] as const,
+  orgs: ['orgs'] as const,
+  org: (id: string) => ['orgs', id] as const,
 };
 
 export const useMeta = () =>
@@ -106,3 +110,5 @@ export const useConsents = () => useQuery({ queryKey: keys.consents, queryFn: ()
 export const useSessions = () => useQuery({ queryKey: keys.sessions, queryFn: () => get<SessionDTO[]>('/auth/sessions') });
 export const useDiagnoses = () => useQuery({ queryKey: keys.diagnoses, queryFn: () => get<DiagnosisDTO[]>('/diagnosis') });
 export const useDiagnosis = (id: string) => useQuery({ queryKey: keys.diagnosis(id), queryFn: () => get<DiagnosisDTO>(`/diagnosis/${id}`) });
+export const useOrgs = () => useQuery({ queryKey: keys.orgs, queryFn: () => get<OrgSummaryDTO[]>('/orgs') });
+export const useOrg = (id: string) => useQuery({ queryKey: keys.org(id), queryFn: () => get<OrgDetailDTO>(`/orgs/${id}`) });

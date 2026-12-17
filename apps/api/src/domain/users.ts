@@ -10,6 +10,7 @@ import {
 import { uuid } from '../lib/crypto';
 import { Conflict } from '../lib/errors';
 import { audit } from './audit';
+import { leaveAllOrgs } from './organizations';
 import { activeUser, logoutAll, meDTO, reauthenticate } from './auth';
 import { nowIso, type Actor, type Ctx } from './context';
 
@@ -111,6 +112,17 @@ export async function exportData(ctx: Ctx, actor: Actor): Promise<Record<string,
     consents: (await s.table('consents').findMany({ user_id: user.id })).map((c) => ({ kind: c.kind, granted: c.granted, policyVersion: c.policy_version, at: c.created_at })),
     documents: (await s.table('documents').findMany({ owner_user_id: user.id })).map((d) => ({ kind: d.kind, title: d.title, issuedAt: d.issued_at })),
     sessions: (await s.table('sessions').findMany({ user_id: user.id })).map((x) => ({ device: x.device_name, platform: x.platform, createdAt: x.created_at, revokedAt: x.revoked_at })),
+    groups: await Promise.all(
+      (await s.table('memberships').findMany({ user_id: user.id })).map(async (m) => ({
+        group: (await s.table('organizations').get(m.org_id))?.name ?? null,
+        role: m.role,
+        status: m.status,
+        canApproveQuotes: m.can_approve_quotes,
+        spendingLimitCents: m.spending_limit_cents,
+        since: m.created_at,
+      })),
+    ),
+    approvalRequests: (await s.table('approval_requests').findMany({ requested_by_user_id: user.id })).map((a) => ({ amountCents: a.amount_cents, status: a.status, note: a.note, at: a.created_at })),
     diagnoses: (await s.table('diagnosis_sessions').findMany({ user_id: user.id })).map((d) => ({
       description: d.description,
       answers: d.questions.map((q) => ({ question: q.text, answer: q.answer })),
@@ -163,6 +175,7 @@ export async function deleteAccount(
   await s.table('otp_challenges').deleteWhere({ user_id: userId });
 
   await s.table('diagnosis_sessions').deleteWhere({ user_id: userId });
+  await leaveAllOrgs(ctx, userId);
   for (const t of await s.table('support_tickets').findMany({ user_id: userId })) {
     await s.table('ticket_messages').deleteWhere({ ticket_id: t.id });
     await s.table('support_tickets').delete(t.id);

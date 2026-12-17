@@ -177,16 +177,9 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<SubscriptionStatus, string> = {
   cancelled: 'Cancellato',
 };
 
-export const NOTIFICATION_CATEGORIES = [
-  'bookings',
-  'repairs',
-  'payments',
-  'plans',
-  'support',
-  'health',
-  'requests',
-  'offers',
-] as const;
+/** Categorie presenti dalla Fase 1 (migrazione 0001). */
+export const NOTIFICATION_CATEGORIES_PHASE_1 = ['bookings', 'repairs', 'payments', 'plans', 'support', 'health', 'requests', 'offers'] as const;
+export const NOTIFICATION_CATEGORIES = [...NOTIFICATION_CATEGORIES_PHASE_1, 'organization'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> = {
   bookings: 'Prenotazioni',
@@ -197,9 +190,11 @@ export const NOTIFICATION_CATEGORY_LABELS: Record<NotificationCategory, string> 
   health: 'Salute dispositivi',
   requests: 'Avvisi richiesti',
   offers: 'Offerte',
+  organization: 'Famiglia e azienda',
 };
 
-export const NOTIFICATION_TYPES = [
+/** Tipi presenti dalla Fase 1 (migrazione 0001). */
+export const NOTIFICATION_TYPES_PHASE_1 = [
   'booking.confirmed',
   'booking.reminder',
   'booking.changed',
@@ -218,6 +213,7 @@ export const NOTIFICATION_TYPES = [
   'support.reply',
   'marketing.offer',
 ] as const;
+export const NOTIFICATION_TYPES = [...NOTIFICATION_TYPES_PHASE_1, 'org.member_joined', 'approval.requested', 'approval.decided'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export const CONSENT_KINDS = ['service_notifications', 'marketing', 'ai_processing', 'remote_assistance'] as const;
@@ -314,3 +310,27 @@ export const LIKELIHOOD_LABELS: Record<Likelihood, string> = { high: 'Molto prob
 
 /** Testo obbligatorio accanto a ogni risposta prodotta da un modello (AI Act, art. 50). */
 export const AI_DISCLOSURE = 'Risposta generata con AI. Non sostituisce la verifica del tecnico in negozio.';
+
+/* ---------------- Fase 2 · Famiglia e azienda ---------------- */
+
+export const ORG_KIND_LABELS: Record<OrgKind, string> = { family: 'Famiglia', business: 'Azienda' };
+
+export const MEMBERSHIP_ROLE_LABELS: Record<MembershipRole, string> = {
+  owner: 'Titolare',
+  admin: 'Amministratore',
+  member: 'Familiare',
+  employee: 'Dipendente',
+};
+
+/** Ruoli che si possono assegnare con un invito (il titolare è uno solo). */
+export const INVITABLE_ROLES = ['admin', 'member', 'employee'] as const;
+export type InvitableRole = (typeof INVITABLE_ROLES)[number];
+
+export const APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+export const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
+  pending: 'In attesa',
+  approved: 'Approvata',
+  rejected: 'Non approvata',
+  cancelled: 'Annullata',
+};

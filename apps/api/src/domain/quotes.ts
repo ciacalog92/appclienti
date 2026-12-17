@@ -18,6 +18,8 @@ import { nowIso, type Actor, type Ctx } from './context';
 import { notify } from './notifications';
 import { canApproveQuote, requireRepair } from './policy';
 import { applyRepairEvent, getRepair } from './repairs';
+import { approvalNeeded, quoteApproval, requestApproval } from './budget';
+import type { RepairRow } from '../infra/store/schema';
 
 export async function currentQuote(ctx: Ctx, repairId: string): Promise<QuoteRow | null> {
   const [q] = await ctx.store.table('quotes').findMany({ repair_id: repairId }, { orderBy: 'version', desc: true, limit: 1 });
@@ -52,6 +54,7 @@ export async function toQuoteDTO(ctx: Ctx, q: QuoteRow, canDecide: boolean): Pro
     decidedAt: q.decided_at,
     notes: q.notes,
     canDecide: canDecide && status === 'pending',
+    approval: await quoteApproval(ctx, q),
   };
 }
 
@@ -71,6 +74,7 @@ export async function publishQuote(ctx: Ctx, repairRef: string, input: Gestional
 
   for (const q of await quotes.findMany({ repair_id: repair.id, status: 'pending' })) {
     await quotes.update(q.id, { status: 'superseded' });
+    await ctx.store.table('approval_requests').deleteWhere({ quote_id: q.id, status: 'pending' });
   }
   const lines = input.lines.map((l, i) => ({
     position: i,
@@ -139,13 +143,35 @@ export async function decideQuote(ctx: Ctx, actor: Actor, repairId: string, inpu
     await ctx.store.table('quotes').update(quote.id, { status: 'expired' });
     throw Conflict('Il preventivo è scaduto: chiedi al negozio di aggiornarlo.');
   }
-  const approved = input.decision === 'approve';
+  if (input.decision === 'approve') {
+    const reason = await approvalNeeded(ctx, actor.userId, repair, quote);
+    if (reason) {
+      const last = await quoteApproval(ctx, quote);
+      if (last?.status === 'rejected') throw Conflict('Il responsabile non ha approvato questo preventivo. Puoi rifiutarlo o chiedere chiarimenti al responsabile.');
+      await requestApproval(ctx, actor.userId, repair, quote, reason);
+      return getRepair(ctx, actor, repair.id);
+    }
+  }
+  await applyQuoteDecision(ctx, actor.userId, repair, quote, input.decision, input.reason);
+  return getRepair(ctx, actor, repair.id);
+}
+
+/** Registra la decisione sul preventivo (dal cliente o dal responsabile del gruppo) e la manda al gestionale. */
+export async function applyQuoteDecision(
+  ctx: Ctx,
+  userId: string,
+  repair: RepairRow,
+  quote: QuoteRow,
+  decision: 'approve' | 'reject',
+  reason?: string,
+): Promise<void> {
+  const approved = decision === 'approve';
   const at = nowIso(ctx);
   await ctx.store.table('quotes').update(quote.id, {
     status: approved ? 'approved' : 'rejected',
     decided_at: at,
-    decided_by_user_id: actor.userId,
-    rejection_reason: approved ? null : (input.reason ?? null),
+    decided_by_user_id: userId,
+    rejection_reason: approved ? null : (reason ?? null),
   });
   await ctx.store.table('repair_events').insert({
     id: uuid(),
@@ -162,7 +188,7 @@ export async function decideQuote(ctx: Ctx, actor: Actor, repairId: string, inpu
   await ctx.store.table('outbox').insert({
     id: uuid(),
     topic: 'quote_decision',
-    payload: { repairRef: repair.gestionale_ref, quoteVersion: quote.version, decision: input.decision, ...(input.reason ? { reason: input.reason } : {}) },
+    payload: { repairRef: repair.gestionale_ref, quoteVersion: quote.version, decision: decision, ...(reason ? { reason: reason } : {}) },
     status: 'pending',
     attempts: 0,
     last_error: null,
@@ -171,11 +197,14 @@ export async function decideQuote(ctx: Ctx, actor: Actor, repairId: string, inpu
   });
   await audit(ctx, {
     actorKind: 'user',
-    actorId: actor.userId,
+    actorId: userId,
     action: approved ? 'quote.approved' : 'quote.rejected',
     entity: 'quote',
     entityId: quote.id,
     meta: { version: quote.version, totalCents: quote.total_cents },
   });
-  return getRepair(ctx, actor, repair.id);
+  // Una richiesta al responsabile ancora aperta non serve più.
+  for (const a of await ctx.store.table('approval_requests').findMany({ quote_id: quote.id, status: 'pending' })) {
+    await ctx.store.table('approval_requests').update(a.id, { status: approved ? 'approved' : 'cancelled', decided_at: at, decided_by_user_id: approved ? userId : null });
+  }
 }

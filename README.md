@@ -39,8 +39,8 @@ Account di prova:
 
 | Email | Password | Contenuto |
 |---|---|---|
-| `demo@bottegatech.example` | `Bottega2026` | iPhone in attesa di approvazione preventivo, Mac e iPad, piano Plus, storico |
-| `marco@bottegatech.example` | `Bottega2026` | Riparazione pronta per il ritiro |
+| `demo@bottegatech.example` | `Bottega2026` | iPhone in attesa di approvazione preventivo, Mac e iPad, piano Plus, storico. Titolare della "Famiglia Rossi (demo)" con una richiesta di approvazione da Marco |
+| `marco@bottegatech.example` | `Bottega2026` | Riparazione pronta per il ritiro; familiare con limite di 100 € e l'iPad di casa in riparazione (preventivo in attesa del titolare) |
 
 Nella schermata di accesso il pulsante "Usa l'account di prova" compila i campi
 (solo quando il server è in modalità demo). In Profilo, "Strumenti demo"

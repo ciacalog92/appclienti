@@ -7,6 +7,8 @@ import {
   IDENTITY_PROVIDERS,
   MEMBERSHIP_ROLES,
   NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORIES_PHASE_1,
+  NOTIFICATION_TYPES_PHASE_1,
   NOTIFICATION_TYPES,
   ORG_KINDS,
   OTP_CHANNELS,
@@ -24,6 +26,8 @@ import {
   TICKET_CATEGORIES,
   TICKET_STATUSES,
   DIAGNOSIS_STATUSES,
+  APPROVAL_STATUSES,
+  INVITABLE_ROLES,
   type DiagnosisAnswer,
   type Likelihood,
   type ServiceMode,
@@ -44,6 +48,8 @@ export interface Col<T, N extends boolean> {
   nullable: N;
   /** Valori ammessi (CHECK in Postgres, select in PocketBase, verificati in memoria). */
   values?: readonly string[];
+  /** Valori della migrazione 0001, se poi la lista è cresciuta: la 0002 aggiorna il CHECK. */
+  initialValues?: readonly string[];
   /** Solo per l'inferenza dei tipi. */
   _t?: T;
 }
@@ -52,6 +58,13 @@ const c = {
   uuid: (): Col<string, false> => ({ type: 'uuid', nullable: false }),
   text: (): Col<string, false> => ({ type: 'text', nullable: false }),
   oneOf: <const V extends readonly string[]>(values: V): Col<V[number], false> => ({ type: 'text', nullable: false, values }),
+  /** Come `oneOf`, per liste allargate dopo la Fase 1. */
+  grownOneOf: <const V extends readonly string[]>(values: V, initialValues: readonly string[]): Col<V[number], false> => ({
+    type: 'text',
+    nullable: false,
+    values,
+    initialValues,
+  }),
   int: (): Col<number, false> => ({ type: 'int', nullable: false }),
   bool: (): Col<boolean, false> => ({ type: 'bool', nullable: false }),
   timestamp: (): Col<string, false> => ({ type: 'timestamp', nullable: false }),
@@ -426,8 +439,8 @@ export const SCHEMA = {
   notifications: table({
     id: c.uuid(),
     user_id: c.uuid(),
-    type: c.oneOf(NOTIFICATION_TYPES),
-    category: c.oneOf(NOTIFICATION_CATEGORIES),
+    type: c.grownOneOf(NOTIFICATION_TYPES, NOTIFICATION_TYPES_PHASE_1),
+    category: c.grownOneOf(NOTIFICATION_CATEGORIES, NOTIFICATION_CATEGORIES_PHASE_1),
     title: c.text(),
     body: c.text(),
     deep_link: n(c.text()),
@@ -528,10 +541,43 @@ export const SCHEMA = {
     created_at: c.timestamp(),
     updated_at: c.timestamp(),
   }),
+  org_invites: table(
+    {
+      id: c.uuid(),
+      org_id: c.uuid(),
+      invited_by_user_id: c.uuid(),
+      label: c.text(),
+      role: c.oneOf(INVITABLE_ROLES),
+      can_approve_quotes: c.bool(),
+      spending_limit_cents: n(c.int()),
+      code_hash: c.text(),
+      expires_at: c.timestamp(),
+      accepted_by_user_id: n(c.uuid()),
+      accepted_at: n(c.timestamp()),
+      revoked_at: n(c.timestamp()),
+      created_at: c.timestamp(),
+    },
+    [['code_hash']],
+  ),
+  approval_requests: table({
+    id: c.uuid(),
+    org_id: c.uuid(),
+    repair_id: c.uuid(),
+    quote_id: c.uuid(),
+    quote_version: c.int(),
+    requested_by_user_id: c.uuid(),
+    amount_cents: c.int(),
+    reason: c.oneOf(['role', 'member_limit', 'budget'] as const),
+    status: c.oneOf(APPROVAL_STATUSES),
+    decided_by_user_id: n(c.uuid()),
+    decided_at: n(c.timestamp()),
+    note: n(c.text()),
+    created_at: c.timestamp(),
+  }),
 };
 
 /** Tabelle introdotte dalla Fase 2: finiscono in `0002_fase2.sql`, non nella migrazione iniziale. */
-export const PHASE_2_TABLES: readonly string[] = ['diagnosis_sessions'];
+export const PHASE_2_TABLES: readonly string[] = ['diagnosis_sessions', 'org_invites', 'approval_requests'];
 
 type ColValue<C> = C extends Col<infer T, infer N> ? (N extends true ? T | null : T) : never;
 type RowOf<D> = D extends TableDef<infer C> ? { [K in keyof C]: ColValue<C[K]> } : never;
@@ -568,5 +614,7 @@ export type DocumentRow = Row<'documents'>;
 export type AuditRow = Row<'audit_log'>;
 export type OutboxRow = Row<'outbox'>;
 export type DiagnosisRow = Row<'diagnosis_sessions'>;
+export type OrgInviteRow = Row<'org_invites'>;
+export type ApprovalRow = Row<'approval_requests'>;
 
 export const TABLE_NAMES = Object.keys(SCHEMA) as TableName[];

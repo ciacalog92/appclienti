@@ -60,6 +60,15 @@ export const FOREIGN_KEYS: ForeignKey[] = [
     ['payment_id', 'payments', 'set null'],
   ),
   ...fk('diagnosis_sessions', ['user_id', 'users', 'cascade'], ['device_id', 'devices', 'restrict'], ['ticket_id', 'support_tickets', 'set null']),
+  ...fk('org_invites', ['org_id', 'organizations', 'cascade'], ['invited_by_user_id', 'users', 'restrict'], ['accepted_by_user_id', 'users', 'set null']),
+  ...fk(
+    'approval_requests',
+    ['org_id', 'organizations', 'cascade'],
+    ['repair_id', 'repairs', 'cascade'],
+    ['quote_id', 'quotes', 'cascade'],
+    ['requested_by_user_id', 'users', 'restrict'],
+    ['decided_by_user_id', 'users', 'set null'],
+  ),
 ];
 
 /** Indici di ricerca (quelli unici sono in `SCHEMA`). */
@@ -80,6 +89,9 @@ export const INDEXES: [TableName, string[]][] = [
   ['repairs', ['status']],
   ['repair_events', ['repair_id', 'occurred_at']],
   ['diagnosis_sessions', ['user_id', 'created_at']],
+  ['org_invites', ['org_id']],
+  ['approval_requests', ['org_id', 'status']],
+  ['approval_requests', ['quote_id']],
   ['quote_lines', ['quote_id']],
   ['payments', ['user_id']],
   ['payments', ['reference_id']],

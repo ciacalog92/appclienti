@@ -3599,7 +3599,10 @@
           "subscription.suspended",
           "benefit.expiring",
           "support.reply",
-          "marketing.offer"
+          "marketing.offer",
+          "org.member_joined",
+          "approval.requested",
+          "approval.decided"
         ]
       },
       {
@@ -3619,7 +3622,8 @@
           "support",
           "health",
           "requests",
-          "offers"
+          "offers",
+          "organization"
         ]
       },
       {
@@ -4715,6 +4719,369 @@
     ],
     "indexes": [
       "CREATE INDEX `idx_bt_diagnosis_sessions_user_id_created_at` ON `bt_diagnosis_sessions` (`user_id`, `created_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_org_invites",
+    "name": "bt_org_invites",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_org_invites_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_org_invites_org_id",
+        "name": "org_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_organizations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_org_invites_invited_by_user_id",
+        "name": "invited_by_user_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_users",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_org_invites_label",
+        "name": "label",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_org_invites_role",
+        "name": "role",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "admin",
+          "member",
+          "employee"
+        ]
+      },
+      {
+        "id": "f_org_invites_can_approve_quotes",
+        "name": "can_approve_quotes",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_org_invites_spending_limit_cents",
+        "name": "spending_limit_cents",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_org_invites_code_hash",
+        "name": "code_hash",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_org_invites_expires_at",
+        "name": "expires_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_org_invites_accepted_by_user_id",
+        "name": "accepted_by_user_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": false,
+        "collectionId": "pbc_bt_users",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_org_invites_accepted_at",
+        "name": "accepted_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_org_invites_revoked_at",
+        "name": "revoked_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_org_invites_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_bt_org_invites_code_hash` ON `bt_org_invites` (`code_hash`)",
+      "CREATE INDEX `idx_bt_org_invites_org_id` ON `bt_org_invites` (`org_id`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_approval_requests",
+    "name": "bt_approval_requests",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_approval_requests_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_approval_requests_org_id",
+        "name": "org_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_organizations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_approval_requests_repair_id",
+        "name": "repair_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_repairs",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_approval_requests_quote_id",
+        "name": "quote_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_quotes",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_approval_requests_quote_version",
+        "name": "quote_version",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_approval_requests_requested_by_user_id",
+        "name": "requested_by_user_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_users",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_approval_requests_amount_cents",
+        "name": "amount_cents",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_approval_requests_reason",
+        "name": "reason",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "role",
+          "member_limit",
+          "budget"
+        ]
+      },
+      {
+        "id": "f_approval_requests_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "pending",
+          "approved",
+          "rejected",
+          "cancelled"
+        ]
+      },
+      {
+        "id": "f_approval_requests_decided_by_user_id",
+        "name": "decided_by_user_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": false,
+        "collectionId": "pbc_bt_users",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_approval_requests_decided_at",
+        "name": "decided_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_approval_requests_note",
+        "name": "note",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_approval_requests_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_approval_requests_org_id_status` ON `bt_approval_requests` (`org_id`, `status`)",
+      "CREATE INDEX `idx_bt_approval_requests_quote_id` ON `bt_approval_requests` (`quote_id`)"
     ]
   }
 ]

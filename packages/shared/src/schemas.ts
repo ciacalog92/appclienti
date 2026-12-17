@@ -16,6 +16,8 @@ import {
   TICKET_CATEGORIES,
   DOCUMENT_KINDS,
   DIAGNOSIS_ANSWERS,
+  ORG_KINDS,
+  INVITABLE_ROLES,
 } from './enums';
 
 /**
@@ -199,6 +201,31 @@ export const DiagnosisAnswersSchema = z.object({
     .max(12),
 });
 
+const euroCents = z.number().int().min(0).max(10_000_000);
+
+export const OrgCreateSchema = z.object({ kind: z.enum(ORG_KINDS), name: trimmed(80) });
+export const OrgUpdateSchema = z.object({
+  name: trimmed(80).optional(),
+  /** null = nessun budget mensile. */
+  monthlyBudgetCents: euroCents.nullable().optional(),
+});
+export const OrgInviteSchema = z.object({
+  /** Come chiamare la persona invitata, es. "Nonna Anna". Solo per riconoscere l'invito. */
+  label: trimmed(60),
+  role: z.enum(INVITABLE_ROLES),
+  canApproveQuotes: z.boolean().default(false),
+  spendingLimitCents: euroCents.nullable().default(null),
+});
+export const InviteAcceptSchema = z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/, 'Codice non valido') });
+export const MemberUpdateSchema = z.object({
+  role: z.enum(INVITABLE_ROLES).optional(),
+  canApproveQuotes: z.boolean().optional(),
+  spendingLimitCents: euroCents.nullable().optional(),
+});
+export const OrgDeviceAddSchema = z.object({ deviceId: id, assignedMemberId: id.nullable().optional() });
+export const OrgDeviceAssignSchema = z.object({ assignedMemberId: id.nullable() });
+export const ApprovalDecisionSchema = z.object({ decision: z.enum(['approve', 'reject']), note: z.string().trim().max(300).optional() });
+
 export const ConsentUpdateSchema = z.object({
   kind: z.enum(CONSENT_KINDS),
   granted: z.boolean(),
@@ -341,6 +368,11 @@ export type SubscriptionCreateInput = z.infer<typeof SubscriptionCreateSchema>;
 export type TicketCreateInput = z.infer<typeof TicketCreateSchema>;
 export type DiagnosisStartInput = z.infer<typeof DiagnosisStartSchema>;
 export type DiagnosisAnswersInput = z.infer<typeof DiagnosisAnswersSchema>;
+export type OrgCreateInput = z.infer<typeof OrgCreateSchema>;
+export type OrgUpdateInput = z.infer<typeof OrgUpdateSchema>;
+export type OrgInviteInput = z.input<typeof OrgInviteSchema>;
+export type MemberUpdateInput = z.infer<typeof MemberUpdateSchema>;
+export type ApprovalDecisionInput = z.infer<typeof ApprovalDecisionSchema>;
 export type ConsentUpdateInput = z.infer<typeof ConsentUpdateSchema>;
 export type ProfileUpdateInput = z.infer<typeof ProfileUpdateSchema>;
 export type GestionaleRepairUpsert = z.infer<typeof GestionaleRepairUpsertSchema>;

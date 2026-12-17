@@ -8,7 +8,7 @@ import { useRepair } from '../../../../lib/data';
 import { confirm } from '../../../../lib/dialog';
 import { refreshAfterChange } from '../../../../lib/query';
 import { palette, space } from '../../../../theme/tokens';
-import { Button, Empty, Field, Pill, ReceiptRule, Screen, ScreenState, Slip, SlipRow, Txt } from '../../../../ui';
+import { Button, Card, Empty, Field, Pill, ReceiptRule, Screen, ScreenState, Slip, SlipRow, Txt } from '../../../../ui';
 
 export default function Preventivo() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,6 +33,9 @@ export default function Preventivo() {
     );
 
   const approved = quote.status === 'approved';
+  const approval = quote.status === 'pending' ? quote.approval : null;
+  // Con una richiesta al responsabile in corso, o già respinta, resta solo il rifiuto.
+  const canApprove = !approval || approval.status === 'approved' || approval.status === 'cancelled';
   const footer = quote.canDecide ? (
     rejecting ? (
       <>
@@ -40,6 +43,8 @@ export default function Preventivo() {
         <Button label="Conferma il rifiuto" variant="danger" busy={decide.isPending} onPress={() => decide.mutate({ decision: 'reject', reason: reason.trim() || undefined })} />
         <Button label="Torna indietro" variant="quiet" onPress={() => setRejecting(false)} />
       </>
+    ) : !canApprove ? (
+      <Button label="Rifiuta il preventivo" variant="secondary" onPress={() => setRejecting(true)} />
     ) : (
       <>
         <Button
@@ -75,6 +80,20 @@ export default function Preventivo() {
         </Txt>
         <Pill label={quote.statusLabel} kind={quote.canDecide ? 'action' : approved ? 'success' : 'neutral'} />
       </View>
+
+      {approval && approval.status !== 'cancelled' ? (
+        <Card accessibilityRole="summary" style={{ gap: space.xs }}>
+          <Txt weight="600">{approval.status === 'pending' ? 'In attesa del responsabile' : approval.status === 'rejected' ? 'Il responsabile non ha approvato' : 'Approvato dal responsabile'}</Txt>
+          <Txt tone="secondary" variant="small">
+            {approval.status === 'pending'
+              ? `${approval.reasonLabel}: abbiamo chiesto l’ok al titolare del gruppo. Ti avvisiamo appena risponde.`
+              : approval.status === 'rejected'
+                ? 'Puoi rifiutare il preventivo o parlarne con il titolare del gruppo.'
+                : 'Il tecnico procede con la riparazione.'}
+          </Txt>
+          {approval.note ? <Txt variant="small">Nota: {approval.note}</Txt> : null}
+        </Card>
+      ) : null}
 
       <Slip accessibilityLabel="Dettaglio del preventivo">
         {quote.lines.map((l, i) => (

@@ -110,6 +110,37 @@ protetta contro i doppioni (un pagamento riuscito si registra una volta sola).
 `disclosure` va mostrato sempre accanto al risultato ("Risposta generata con
 AI", AI Act art. 50); `simulated: true` indica il motore di prova della demo.
 
+### Famiglia e azienda (Fase 2)
+
+Fuori dal gruppo ogni percorso risponde 404. Un familiare o dipendente vede solo
+i dispositivi che gli sono assegnati; titolare e amministratori vedono tutto il gruppo.
+
+| Metodo | Percorso | Note |
+|---|---|---|
+| GET | `/orgs` | Gruppi di cui fai parte, con ruolo e richieste in attesa (solo per chi le decide). |
+| POST | `/orgs` | `{ kind: family/business, name }`. Una famiglia per titolare, al massimo tre aziende. |
+| GET | `/orgs/:id` | Persone, inviti aperti, dispositivi, approvazioni, budget e spesa del mese (ora di Roma). |
+| PATCH | `/orgs/:id` | Titolare/admin: `{ name?, monthlyBudgetCents? }` (`null` = nessun budget). |
+| DELETE | `/orgs/:id` | Solo il titolare: tutti escono, i dispositivi tornano ai proprietari. |
+| POST | `/orgs/:id/invites` | `{ label, role: admin/member/employee, canApproveQuotes, spendingLimitCents }`. Restituisce **una sola volta** `code` (XXXX-XXXX, 7 giorni, monouso, salvato come HMAC) e `link`. Nessuna email o telefono di terzi. |
+| DELETE | `/orgs/:id/invites/:inviteId` | Annulla l'invito. |
+| POST | `/invites/accept` | `{ code }`. Avvisa chi ha invitato (`org.member_joined`). |
+| PATCH | `/orgs/:id/members/:memberId` | `{ role?, canApproveQuotes?, spendingLimitCents? }`. Solo il titolare gestisce gli amministratori. |
+| DELETE | `/orgs/:id/members/:memberId` | Rimuove (o esci tu): accesso tolto subito, i suoi dispositivi escono con lui, le sue richieste vengono annullate. |
+| POST | `/orgs/:id/devices` | `{ deviceId, assignedMemberId? }`: solo dispositivi tuoi. Le riparazioni aperte seguono il dispositivo. |
+| PATCH | `/orgs/:id/devices/:deviceId` | `{ assignedMemberId }` (`null` = nessuno). |
+| DELETE | `/orgs/:id/devices/:deviceId` | Il proprietario del dispositivo o il titolare. |
+| POST | `/approvals/:id/decision` | Titolare/admin: `{ decision: approve/reject, note? }`. Se il preventivo è cambiato o scaduto la richiesta si annulla (409). |
+
+**Approvazione dei preventivi.** `POST /repairs/:id/quote/decision` con
+`approve` da parte di un membro non amministratore diventa una richiesta al
+responsabile se il membro non ha il permesso, se il totale supera il suo
+limite per preventivo o se sfora il budget mensile del gruppo. La risposta è la
+riparazione con `quote.status = pending` e `quote.approval` (`status`,
+`reasonLabel`, `note`); i responsabili ricevono `approval.requested`, il
+membro riceve `approval.decided`. Dopo un "non approvato" il membro può solo
+rifiutare. Rifiutare è sempre possibile. Le notifiche non contengono importi né nomi.
+
 Payload delle push: titolo e testo già ripuliti dal server (mai seriale,
 IMEI, codici di ritiro o di sblocco) e `data = { notificationId, type, deepLink }`.
 L'app apre `deepLink` solo se corrisponde a un percorso in elenco

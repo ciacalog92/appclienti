@@ -81,12 +81,14 @@ export async function accessibleRepairs(ctx: Ctx, userId: string): Promise<Repai
   return [...all.values()].sort((a, b) => b.intake_at.localeCompare(a.intake_at));
 }
 
-/** Può approvare o rifiutare un preventivo: il cliente, oppure owner/admin o membro autorizzato dell'organizzazione. */
+/**
+ * Può rispondere a un preventivo chi vede la riparazione: il cliente, il proprietario
+ * del dispositivo, titolare e amministratori del gruppo, o il membro a cui è assegnato.
+ * Se un membro non può approvare da solo (permesso, limite o budget) la sua
+ * approvazione diventa una richiesta al responsabile: vedi domain/budget.ts.
+ */
 export async function canApproveQuote(ctx: Ctx, userId: string, repair: RepairRow): Promise<boolean> {
-  if (repair.customer_user_id === userId) return true;
-  if (!repair.org_id) return false;
-  const m = await membership(ctx, repair.org_id, userId);
-  return !!m && (ADMIN_ROLES.has(m.role) || m.can_approve_quotes);
+  return canAccessRepair(ctx, userId, repair);
 }
 
 export async function requireBooking(ctx: Ctx, userId: string, bookingId: string): Promise<BookingRow> {

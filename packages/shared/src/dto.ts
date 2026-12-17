@@ -22,6 +22,9 @@ import type {
   DiagnosisAnswer,
   DiagnosisStatus,
   Likelihood,
+  ApprovalStatus,
+  MembershipRole,
+  OrgKind,
 } from './enums';
 
 /**
@@ -165,6 +168,8 @@ export interface QuoteDTO {
   decidedAt: string | null;
   notes: string | null;
   canDecide: boolean;
+  /** Richiesta di approvazione al responsabile della famiglia o azienda, se c'è. */
+  approval: QuoteApprovalDTO | null;
 }
 
 export interface PaymentDTO {
@@ -428,6 +433,89 @@ export interface DiagnosisDTO {
   simulated: boolean;
   ticketId: string | null;
   createdAt: string;
+}
+
+/* ---------------- Famiglia e azienda ---------------- */
+
+export interface OrgSummaryDTO {
+  id: string;
+  kind: OrgKind;
+  kindLabel: string;
+  name: string;
+  myRole: MembershipRole;
+  myRoleLabel: string;
+  isAdmin: boolean;
+  memberCount: number;
+  /** Solo per titolare e amministratori. */
+  pendingApprovals: number;
+}
+
+export interface OrgMemberDTO {
+  id: string;
+  name: string;
+  role: MembershipRole;
+  roleLabel: string;
+  canApproveQuotes: boolean;
+  /** Limite per singolo preventivo; null = nessun limite. */
+  spendingLimitCents: number | null;
+  isMe: boolean;
+  joinedAt: string;
+}
+
+export interface OrgInviteDTO {
+  id: string;
+  label: string;
+  role: MembershipRole;
+  roleLabel: string;
+  expiresAt: string;
+  /** Presente solo nella risposta di creazione: poi non è più recuperabile. */
+  code: string | null;
+  link: string | null;
+}
+
+export interface OrgDeviceDTO {
+  id: string;
+  model: string;
+  category: DeviceCategory;
+  assignedMemberId: string | null;
+  assignedName: string | null;
+  ownedByMe: boolean;
+}
+
+export interface ApprovalDTO {
+  id: string;
+  status: ApprovalStatus;
+  statusLabel: string;
+  reasonLabel: string;
+  amountCents: number;
+  repairId: string;
+  repairCode: string;
+  deviceModel: string;
+  requestedByName: string;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  canDecide: boolean;
+}
+
+export interface OrgDetailDTO extends OrgSummaryDTO {
+  monthlyBudgetCents: number | null;
+  /** Spesa approvata nel mese in corso (ora di Roma); solo per gli amministratori. */
+  spentThisMonthCents: number | null;
+  members: OrgMemberDTO[];
+  invites: OrgInviteDTO[];
+  devices: OrgDeviceDTO[];
+  approvals: ApprovalDTO[];
+  myPermissions: { canApproveQuotes: boolean; spendingLimitCents: number | null };
+}
+
+/** Stato della richiesta al responsabile, mostrato sul preventivo. */
+export interface QuoteApprovalDTO {
+  id: string;
+  status: ApprovalStatus;
+  statusLabel: string;
+  reasonLabel: string;
+  note: string | null;
 }
 
 export interface ApiErrorDTO {

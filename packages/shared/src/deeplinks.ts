@@ -25,6 +25,9 @@ export const routes = {
   ticket: (id: string) => `/assistenza/${id}`,
   privacy: () => '/impostazioni/privacy',
   diagnosis: () => '/diagnosi',
+  orgs: () => '/gruppi',
+  org: (id: string) => `/gruppi/${id}`,
+  invite: (code: string) => `/invito/${code}`,
   diagnosisSession: (id: string) => `/diagnosi/${id}`,
 } as const;
 
@@ -44,6 +47,9 @@ export const ALLOWED_ROUTE_PATTERNS: readonly RegExp[] = [
   new RegExp(`^/assistenza/${ID}$`),
   /^\/impostazioni\/privacy$/,
   /^\/diagnosi$/,
+  /^\/gruppi$/,
+  new RegExp(`^/gruppi/${ID}$`),
+  /^\/invito\/[A-Z0-9]{4}-?[A-Z0-9]{4}$/,
   new RegExp(`^/diagnosi/${ID}$`),
 ];
 

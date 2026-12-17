@@ -153,7 +153,12 @@ const PLANS = [
   },
 ];
 
-export async function seedDemo(ctx: Ctx): Promise<{ ids: Record<string, string> }> {
+export interface SeedOptions {
+  /** Famiglia demo (Giulia titolare, Marco familiare). I test di isolamento la escludono. */
+  family?: boolean;
+}
+
+export async function seedDemo(ctx: Ctx, opts: SeedOptions = {}): Promise<{ ids: Record<string, string> }> {
   const s = ctx.store;
   if (await s.table('plans').count()) return { ids: {} };
   const now = ctx.clock.now();
@@ -514,7 +519,7 @@ export async function seedDemo(ctx: Ctx): Promise<{ ids: Record<string, string> 
   await s.table('documents').update(contract.id, { issued_at: ago(123 * DAY) });
 
   /* ---------- notifiche, chat ---------- */
-  const mkNote = async (type: NotificationType, n: { category: 'repairs' | 'payments'; title: string; body: string; link: string; msAgo: number; read: boolean }) =>
+  const mkNote = async (type: NotificationType, n: { category: 'repairs' | 'payments' | 'organization'; title: string; body: string; link: string; msAgo: number; read: boolean }) =>
     s.table('notifications').insert({
       id: uuid(),
       user_id: giulia.id,
@@ -559,6 +564,45 @@ export async function seedDemo(ctx: Ctx): Promise<{ ids: Record<string, string> 
     await s.table('ticket_messages').insert({ id: uuid(), ticket_id: ticket.id, author_kind: kind, author_name: name, body, created_at: ago(msAgo) });
   }
 
+  /* ---------- famiglia demo ---------- */
+  const ids: Record<string, string> = { giulia: giulia.id, marco: marco.id, iphone: iphone.id, mac: mac.id, repairQuote: r3.id, repairMarco: r4.id, location: location.id, subscription: sub.id };
+  if (opts.family !== false) {
+    const org = await s.table('organizations').insert({ id: uuid(), kind: 'family', name: 'Famiglia Rossi (demo)', owner_user_id: giulia.id, monthly_budget_cents: 30000, created_at: ago(90 * DAY) });
+    await s.table('memberships').insert({ id: uuid(), org_id: org.id, user_id: giulia.id, role: 'owner', status: 'active', can_approve_quotes: true, spending_limit_cents: null, created_at: ago(90 * DAY) });
+    const mm = await s.table('memberships').insert({ id: uuid(), org_id: org.id, user_id: marco.id, role: 'member', status: 'active', can_approve_quotes: true, spending_limit_cents: 10000, created_at: ago(89 * DAY) });
+    const ipad = (await s.table('devices').findOne({ owner_user_id: giulia.id, category: 'ipad' }))!;
+    await s.table('devices').update(ipad.id, { org_id: org.id, assigned_user_id: marco.id, nickname: 'iPad di casa' });
+    // Riparazione del iPad usato da Marco: preventivo oltre il suo limite, in attesa dell'ok di Giulia.
+    const r5 = await mkRepair({ code: 'BT-2026-0157', customer: marco.id, device: ipad.id, status: 'awaiting_approval', problem: 'Vetro rotto in un angolo, touch che non risponde', tech: 'Sara', intake: DAY, eta: ahead(3 * DAY) });
+    await s.table('repairs').update(r5.id, { org_id: org.id });
+    await timeline(r5.id, [
+      ['received', DAY, 'Dispositivo ricevuto in negozio.'],
+      ['diagnosis', 20 * HOUR, 'Vetro e digitizer danneggiati. Display LCD integro ma si sostituisce insieme al vetro.'],
+      ['awaiting_approval', 2 * HOUR, 'Preventivo pronto da approvare.'],
+    ], 'Sara');
+    const q5 = await mkQuote(r5.id, 'pending', [
+      { kind: 'part', description: 'Vetro e display iPad (9ª generazione)', tier: 'premium', cents: 10400, warranty: 12 },
+      { kind: 'labor', description: 'Manodopera sostituzione vetro e display', cents: 2500 },
+    ], 2 * HOUR, ahead(6 * DAY));
+    await s.table('approval_requests').insert({
+      id: uuid(),
+      org_id: org.id,
+      repair_id: r5.id,
+      quote_id: q5.id,
+      quote_version: q5.version,
+      requested_by_user_id: marco.id,
+      amount_cents: q5.total_cents,
+      reason: 'member_limit',
+      status: 'pending',
+      decided_by_user_id: null,
+      decided_at: null,
+      note: null,
+      created_at: ago(HOUR),
+    });
+    await mkNote('approval.requested', { category: 'organization', title: 'Preventivo da approvare', body: 'Un membro del gruppo chiede la tua approvazione per il preventivo di un iPad (9ª generazione).', link: `bottegatech://gruppi/${org.id}`, msAgo: HOUR, read: false });
+    Object.assign(ids, { family: org.id, familyMarco: mm.id, ipad: ipad.id, repairFamily: r5.id });
+  }
+
   ctx.log.info('Dati DEMO caricati', { utenti: Object.values(DEMO_USERS).map((u) => u.email), password: DEMO_PASSWORD });
-  return { ids: { giulia: giulia.id, marco: marco.id, iphone: iphone.id, mac: mac.id, repairQuote: r3.id, repairMarco: r4.id, location: location.id, subscription: sub.id } };
+  return { ids };
 }

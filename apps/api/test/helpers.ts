@@ -65,7 +65,7 @@ function storeFromEnv(): Store {
   return new MemoryStore();
 }
 
-export async function setup(opts: { seed?: boolean; env?: Record<string, string>; store?: Store } = {}): Promise<TestEnv> {
+export async function setup(opts: { seed?: boolean; family?: boolean; env?: Record<string, string>; store?: Store } = {}): Promise<TestEnv> {
   const config = loadConfig({
     NODE_ENV: 'test',
     DEMO_MODE: 'true',
@@ -92,7 +92,7 @@ export async function setup(opts: { seed?: boolean; env?: Record<string, string>
     identity: new FakeIdentityVerifier(),
     log: silentLogger,
   });
-  const ids = opts.seed === false ? {} : (await seedDemo(ctx)).ids;
+  const ids = opts.seed === false ? {} : (await seedDemo(ctx, { family: opts.family ?? false })).ids;
   const app = createApp(ctx);
 
   const toRes = async (raw: Response): Promise<Res> => {

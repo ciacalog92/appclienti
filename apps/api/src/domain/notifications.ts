@@ -108,6 +108,24 @@ const TEMPLATES: Record<NotificationType, (p: Params) => Template> = {
     title: 'Nuovo messaggio dall’assistenza',
     body: 'Ti abbiamo risposto in chat.',
   }),
+  'org.member_joined': () => ({
+    category: 'organization',
+    title: 'Nuovo membro nel gruppo',
+    body: 'Una persona ha accettato il tuo invito. Puoi gestire i permessi dall’app.',
+  }),
+  'approval.requested': (p) => ({
+    category: 'organization',
+    title: 'Preventivo da approvare',
+    body: `Un membro del gruppo chiede la tua approvazione per il preventivo di un ${p.model}.`,
+  }),
+  'approval.decided': (p) => ({
+    category: 'organization',
+    title: p.approved === 'yes' ? 'Preventivo approvato' : 'Preventivo non approvato',
+    body:
+      p.approved === 'yes'
+        ? `Il responsabile ha approvato il preventivo per il tuo ${p.model}: procediamo con la riparazione.`
+        : `Il responsabile non ha approvato il preventivo per il tuo ${p.model}. Apri l’app per i dettagli.`,
+  }),
   'marketing.offer': (p) => ({
     category: 'offers',
     title: p.title ?? 'Novità da Bottega Tech',

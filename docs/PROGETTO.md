@@ -143,7 +143,9 @@ le funzioni vengono realizzate (per ora `diagnosis_sessions`).
 | `sessions` | user_id, refresh_hash, prev_refresh_hash, device_name, platform, expires_at, revoked_at | Rotazione refresh: il riuso dell'hash precedente chiude la sessione |
 | `otp_challenges` | channel, destination_hash, purpose, code_hash, attempts, expires_at | Retention 24 h |
 | `organizations` | kind (family/business), name, owner_user_id, monthly_budget_cents | Famiglia o azienda |
-| `memberships` | org_id, user_id, role (owner/admin/member/employee), status, can_approve_quotes, spending_limit_cents | Inviti e permessi |
+| `memberships` | org_id, user_id, role (owner/admin/member/employee), status, can_approve_quotes, spending_limit_cents | Permessi; `spending_limit_cents` = limite per singolo preventivo |
+| `org_invites` | org_id, invited_by_user_id, label, role, can_approve_quotes, spending_limit_cents, code_hash, expires_at, accepted_*, revoked_at | Fase 2. Codice monouso di 7 giorni salvato come HMAC; nessun dato di contatto di terzi |
+| `approval_requests` | org_id, repair_id, quote_id, quote_version, requested_by_user_id, amount_cents, reason (role/member_limit/budget), status, decided_by_user_id, note | Fase 2. Richieste al responsabile quando un membro non può approvare da solo |
 
 ### 2.2 Dispositivi e passaporto
 
@@ -234,7 +236,7 @@ test automatici.
 | 16 | Wallet | Credito, salvadanaio, coupon, punti, referral | 2 |
 | 17 | Documenti | Fatture, ricevute, garanzie, contratti, consensi | 1 |
 | 18 | Notifiche | Centro notifiche interno con deep link | 1 |
-| 19 | Profilo famiglia/azienda | Membri, inviti, permessi, budget, approvazioni | 2 |
+| 19 | Profilo famiglia/azienda | Membri, inviti, permessi, budget, approvazioni (realizzata: `/gruppi`, `/gruppi/{id}`, `/invito/{codice}`) | 2 |
 | 20 | Privacy e consensi | Consensi separati, esporta dati, cancella account, sessioni attive | 1 |
 | 21 | Accessibilità | Modalità anziani, dimensione testo | 1 |
 
@@ -370,6 +372,9 @@ per categoria.
 | `health.monthly` | Solo se c'è un'azione utile | salute | Controllo del mese | `/salute` | servizio | — | 2 |
 | `refurbished.available` | Modello in lista desideri disponibile | richieste | È arrivato il modello che cercavi | `/ricondizionati/{id}` | servizio (richiesta esplicita) | — | 2 |
 | `tradein.value_changed` | Variazione ≥ 10 % | richieste | Valore permuta aggiornato | `/dispositivi/{id}` | servizio | — | 2 |
+| `org.member_joined` | Un invito è stato accettato | famiglia e azienda | Nuovo membro nel gruppo | `/gruppi/{id}` | servizio | — | 2 |
+| `approval.requested` | Un membro chiede l'ok su un preventivo | famiglia e azienda | Preventivo da approvare | `/gruppi/{id}` | servizio | — | 2 |
+| `approval.decided` | Il responsabile ha deciso | famiglia e azienda | Preventivo approvato / non approvato | `/riparazioni/{id}/preventivo` | servizio | — | 2 |
 | `marketing.offer` | Offerta pertinente al dispositivo | offerte | (variabile) | (variabile) | **marketing** | — | 2, max 2/mese |
 
 ---
@@ -428,10 +433,9 @@ email e SMS; privacy policy, termini, condizioni piani; attivazione Stripe
 
 ### Fase 2 — Valore mensile
 
-Diagnosi AI con test guidati · salute predittiva e controllo mensile · passaporto
+Diagnosi AI con test guidati (**fatto**) · famiglia e azienda con inviti, budget e approvazioni (**fatto**) · salute predittiva e controllo mensile · passaporto
 trasferibile con QR e certificato cancellazione · permuta e ricondizionati con
-lista desideri · assistenza video e condivisione schermo · anti-truffa · famiglia
-e azienda (inviti, budget, approvazioni) · wallet, salvadanaio, coupon, sconto
+lista desideri · assistenza video e condivisione schermo · anti-truffa · wallet, salvadanaio, coupon, sconto
 studenti, punti e referral.
 
 ### Fase 3 — Esperienza estesa

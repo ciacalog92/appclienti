@@ -14,6 +14,7 @@ import {
   IconBell,
   IconDocument,
   IconLock,
+  IconPerson,
   IconPhone,
   IconShield,
   IconSpark,
@@ -43,6 +44,7 @@ export default function Profilo() {
 
   const account: Link[] = [
     { title: 'Piani di assistenza', to: routes.plans(), Icon: IconShield },
+    { title: 'Famiglia e azienda', subtitle: 'Dispositivi condivisi, permessi e approvazioni', to: routes.orgs(), Icon: IconPerson },
     { title: 'Documenti', subtitle: 'Ricevute, garanzie e contratti', to: routes.documents(), Icon: IconDocument },
     { title: 'Notifiche', to: routes.notifications(), Icon: IconBell },
   ];

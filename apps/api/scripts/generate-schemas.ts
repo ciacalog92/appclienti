@@ -14,7 +14,7 @@ import { FOREIGN_KEYS, INDEXES } from '../src/infra/store/relations';
 import { PHASE_2_TABLES, SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
 import { PB_PREFIX, pbFieldType } from '../src/infra/store/pocketbase';
 
-type ColDef = { type: ColType; nullable: boolean; values?: readonly string[] };
+type ColDef = { type: ColType; nullable: boolean; values?: readonly string[]; initialValues?: readonly string[] };
 const tables = Object.keys(SCHEMA) as TableName[];
 const phase2 = tables.filter((t) => PHASE_2_TABLES.includes(t));
 const phase1 = tables.filter((t) => !PHASE_2_TABLES.includes(t));
@@ -42,6 +42,8 @@ const TABLE_COMMENTS: Partial<Record<TableName, string>> = {
   consents: 'Registro dei consensi, solo in aggiunta (append-only).',
   audit_log: 'Registro delle operazioni sensibili. Conservazione 12 mesi.',
   outbox: 'Messaggi verso il gestionale (consegna affidabile con nuovi tentativi).',
+  org_invites: 'Inviti a famiglia o azienda: solo l’hash del codice monouso, valido 7 giorni.',
+  approval_requests: 'Richieste al responsabile per preventivi oltre il limite del membro o il budget mensile.',
   diagnosis_sessions: 'Diagnosi AI guidate. Descrizione con numeri di carta mascherati; nessun prezzo generato dal modello.',
 };
 
@@ -68,7 +70,8 @@ export function renderSql(migration: 'init' | 'fase2' = 'init'): string {
       let line = `  ${name} ${PG_TYPES[col.type]}`;
       if (name === 'id') line += ' primary key';
       else if (!col.nullable) line += ' not null';
-      if (col.values) line += ` check (${name} in (${col.values.map(q).join(', ')}))`;
+      const allowed = migration === 'init' ? (col.initialValues ?? col.values) : col.values;
+      if (allowed) line += ` check (${name} in (${allowed.map(q).join(', ')}))`;
       lines.push(line);
     }
     for (const set of SCHEMA[t].unique) lines.push(`  constraint ${t}_${set.join('_')}_key unique (${set.join(', ')})`);
@@ -77,6 +80,17 @@ export function renderSql(migration: 'init' | 'fase2' = 'init'): string {
     out.push('');
   }
 
+  if (migration === 'fase2') {
+    out.push('-- Valori ammessi aggiunti a tabelle della Fase 1');
+    for (const t of phase1) {
+      for (const [name, col] of columnsOf(t)) {
+        if (!col.initialValues || !col.values) continue;
+        out.push(`alter table public.${t} drop constraint ${t}_${name}_check;`);
+        out.push(`alter table public.${t} add constraint ${t}_${name}_check check (${name} in (${col.values.map(q).join(', ')}));`);
+      }
+    }
+    out.push('');
+  }
   out.push('-- Chiavi esterne (dopo le tabelle: payments ↔ documents si riferiscono a vicenda)');
   for (const f of FOREIGN_KEYS.filter((k) => only.includes(k.table))) {
     out.push(

@@ -48,3 +48,26 @@ describe('demo su più istanze', () => {
     expect((await b.call('GET', '/v1/me', { token: auth.accessToken })).status).toBe(401);
   });
 });
+
+describe('demo su database condiviso', () => {
+  it('un caricamento interrotto viene completato senza doppioni', async () => {
+    const { SupabaseStore } = await import('../src/infra/store/supabase');
+    const { FakePostgrest } = await import('./fakes/postgrest');
+    const { seedDemoOnce } = await import('../src/seed/once');
+    const store = new SupabaseStore(new FakePostgrest());
+    // Ogni istanza Vercel è un processo a sé: qui i due avvii sono in sequenza.
+    const a = await setup({ seed: false, store, env: SHARED });
+    expect(await seedDemoOnce(a.ctx)).toBe(true);
+    // Simula un'istanza caduta prima di scrivere il segnaposto finale.
+    await store.table('idempotency_keys').deleteWhere({ scope: 'demo-seed' });
+    const b = await setup({ seed: false, store, env: SHARED });
+    expect(await seedDemoOnce(b.ctx)).toBe(true);
+    expect(await store.table('users').count()).toBe(2);
+    expect(await store.table('locations').count()).toBe(1);
+    expect(await store.table('plans').count()).toBe(6);
+    expect(await store.table('organizations').count()).toBe(1);
+    // Un terzo avvio non ricarica nulla, e l'accesso demo funziona.
+    expect(await seedDemoOnce(a.ctx)).toBe(false);
+    expect((await b.login('demo@bottegatech.example')).user.fullName).toBe('Giulia Rossi');
+  });
+});

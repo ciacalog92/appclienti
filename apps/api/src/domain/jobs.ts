@@ -86,7 +86,7 @@ async function purge(ctx: Ctx): Promise<number> {
   const now = ctx.clock.now().getTime();
   let n = 0;
   n += await ctx.store.table('otp_challenges').deleteWhere({ created_at: { lt: new Date(now - 24 * HOUR).toISOString() } });
-  n += await ctx.store.table('idempotency_keys').deleteWhere({ created_at: { lt: new Date(now - 30 * DAY).toISOString() } });
+  n += await ctx.store.table('idempotency_keys').deleteWhere({ created_at: { lt: new Date(now - 30 * DAY).toISOString() }, scope: { ne: 'demo-seed' } });
   n += await ctx.store.table('audit_log').deleteWhere({ at: { lt: new Date(now - 365 * DAY).toISOString() } });
   return n;
 }

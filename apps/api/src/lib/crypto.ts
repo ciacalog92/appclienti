@@ -19,6 +19,7 @@ export const uuid = (): string => (idSource ? idSource() : randomUUID());
  * Serve ai dati demo: ogni istanza del server che li carica ottiene gli stessi id.
  */
 export async function withDeterministicIds<T>(seed: string, fn: () => Promise<T>): Promise<T> {
+  if (idSource) throw new Error('withDeterministicIds non è rientrante');
   let n = 0;
   idSource = () => {
     const h = createHash('sha256').update(`${seed}:${n++}`).digest('hex');

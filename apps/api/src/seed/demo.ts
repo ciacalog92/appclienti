@@ -156,11 +156,13 @@ const PLANS = [
 export interface SeedOptions {
   /** Famiglia demo (Giulia titolare, Marco familiare). I test di isolamento la escludono. */
   family?: boolean;
+  /** Non fermarsi se i piani esistono già (caricamento a più istanze, vedi seed/once.ts). */
+  ignoreExisting?: boolean;
 }
 
 export async function seedDemo(ctx: Ctx, opts: SeedOptions = {}): Promise<{ ids: Record<string, string> }> {
   const s = ctx.store;
-  if (await s.table('plans').count()) return { ids: {} };
+  if (!opts.ignoreExisting && (await s.table('plans').count())) return { ids: {} };
   const now = ctx.clock.now();
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   const ahead = (ms: number) => new Date(now.getTime() + ms).toISOString();

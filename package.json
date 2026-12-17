@@ -1,0 +1,20 @@
+{
+  "name": "bottega-tech-app-clienti",
+  "private": true,
+  "version": "0.1.0",
+  "description": "App clienti Bottega Tech: app Expo, API e contratto condiviso",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @bottega/api",
+    "dev:mobile": "npm run start -w @bottega/mobile",
+    "test": "npm run test -w @bottega/shared && npm run test -w @bottega/api",
+    "typecheck": "npm run typecheck -w @bottega/shared && npm run typecheck -w @bottega/api && npm run typecheck -w @bottega/mobile",
+    "check": "npm run typecheck && npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

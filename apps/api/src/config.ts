@@ -1,0 +1,88 @@
+import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+const list = z.string().transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean));
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().default(4000),
+  PUBLIC_BASE_URL: z.url().default('http://localhost:4000'),
+  DEMO_MODE: bool.default(true),
+  STORE_DRIVER: z.enum(['memory', 'supabase', 'pocketbase']).default('memory'),
+  SUPABASE_URL: z.string().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  SUPABASE_STORAGE_BUCKET: z.string().default('documents'),
+  POCKETBASE_URL: z.string().optional(),
+  POCKETBASE_SUPERUSER_EMAIL: z.string().optional(),
+  POCKETBASE_SUPERUSER_PASSWORD: z.string().optional(),
+  PUSH_DRIVER: z.enum(['memory', 'expo']).default('memory'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+  PAYMENTS_DRIVER: z.enum(['demo', 'stripe']).default('demo'),
+  GESTIONALE_DRIVER: z.enum(['demo', 'http']).default('demo'),
+  GESTIONALE_BASE_URL: z.string().optional(),
+  GESTIONALE_API_KEY: z.string().optional(),
+  GESTIONALE_HMAC_SECRET: z.string().min(32).optional(),
+  OTP_WEBHOOK_URL: z.url().optional(),
+  FILES_DIR: z.string().default('./data/files'),
+  JWT_SECRET: z.string().min(32).optional(),
+  DATA_ENCRYPTION_KEY: z.string().optional(),
+  OTP_PEPPER: z.string().min(16).optional(),
+  LINK_SIGNING_SECRET: z.string().min(32).optional(),
+  INTERNAL_JOBS_SECRET: z.string().min(24).optional(),
+  APPLE_AUDIENCES: list.default([]),
+  GOOGLE_CLIENT_IDS: list.default([]),
+  CORS_ORIGINS: list.default(['http://localhost:8081', 'http://localhost:19006']),
+  TRUST_PROXY: bool.default(false),
+  SCRYPT_COST: z.coerce.number().int().default(32768),
+  JOBS_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
+  TERMS_VERSION: z.string().default('2026-12'),
+  SUPPORT_PHONE: z.string().default('+39 0577 000000'),
+  SHOP_WARRANTY_MONTHS: z.coerce.number().int().default(12),
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+export interface Config extends Env {
+  jwtSecret: string;
+  dataEncryptionKey: string;
+  otpPepper: string;
+  linkSigningSecret: string;
+  gestionaleHmacSecret: string;
+  internalJobsSecret: string;
+  generatedSecrets: string[];
+}
+
+/**
+ * Legge la configurazione. In demo i segreti mancanti vengono generati al
+ * volo (validi fino al riavvio); in produzione sono obbligatori.
+ */
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const parsed = EnvSchema.parse(env);
+  const generated: string[] = [];
+  const secret = (name: keyof Env, value: string | undefined, bytes = 48): string => {
+    if (value) return value;
+    if (parsed.NODE_ENV === 'production' && !parsed.DEMO_MODE) throw new Error(`${name} obbligatorio in produzione`);
+    generated.push(name);
+    return randomBytes(bytes).toString('base64url');
+  };
+  const dataKey = parsed.DATA_ENCRYPTION_KEY ?? (generated.push('DATA_ENCRYPTION_KEY'), randomBytes(32).toString('base64'));
+  if (parsed.NODE_ENV === 'production' && !parsed.DEMO_MODE && !parsed.DATA_ENCRYPTION_KEY) {
+    throw new Error('DATA_ENCRYPTION_KEY obbligatorio in produzione');
+  }
+  if (parsed.PAYMENTS_DRIVER === 'stripe' && parsed.DEMO_MODE) {
+    throw new Error('Pagamenti reali e modalità demo non possono convivere');
+  }
+  return {
+    ...parsed,
+    jwtSecret: secret('JWT_SECRET', parsed.JWT_SECRET),
+    dataEncryptionKey: dataKey,
+    otpPepper: secret('OTP_PEPPER', parsed.OTP_PEPPER),
+    linkSigningSecret: secret('LINK_SIGNING_SECRET', parsed.LINK_SIGNING_SECRET),
+    gestionaleHmacSecret: secret('GESTIONALE_HMAC_SECRET', parsed.GESTIONALE_HMAC_SECRET),
+    internalJobsSecret: secret('INTERNAL_JOBS_SECRET', parsed.INTERNAL_JOBS_SECRET),
+    generatedSecrets: generated,
+  };
+}

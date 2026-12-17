@@ -247,6 +247,9 @@ async function createUser(
 }
 
 export async function register(ctx: Ctx, input: RegisterInput): Promise<AuthResultDTO> {
+  if (input.acceptedTermsVersion !== ctx.config.TERMS_VERSION) {
+    throw Validation('I termini sono stati aggiornati: rileggili e accettali di nuovo', { termsVersion: ctx.config.TERMS_VERSION });
+  }
   const passwordHash = await hashPassword(input.password, ctx.config.SCRYPT_COST);
   const user = await createUser(
     ctx,

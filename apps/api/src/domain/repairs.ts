@@ -195,6 +195,10 @@ export async function upsertRepairFromGestionale(ctx: Ctx, input: GestionaleRepa
     estimatedReadyAt: input.estimatedReadyAt,
     publicNote: 'Dispositivo registrato in negozio.',
   });
+  // Scheda aperta già in «ricevuto»: lo stato non cambia, ma il cliente va avvisato.
+  if (!result.statusChanged && result.repair.status === 'received') {
+    await notify(ctx, { userId: customer.id, type: 'repair.received', params: { model: device.model }, path: routes.repair(repair.id) });
+  }
   return result.repair;
 }
 

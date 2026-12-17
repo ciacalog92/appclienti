@@ -17,6 +17,7 @@ import { recordInStorePayment } from '../../domain/payments';
 import { publishQuote } from '../../domain/quotes';
 import { applyRepairEvent, upsertRepairFromGestionale, verifyPickup } from '../../domain/repairs';
 import { postStaffMessage } from '../../domain/support';
+import { canAccessDevice } from '../../domain/policy';
 import { uuid } from '../../lib/crypto';
 import { BadRequest, Unauthorized } from '../../lib/errors';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifySignature } from '../../lib/signature';
@@ -144,6 +145,11 @@ export function gestionaleRoutes(ctx: Ctx) {
     const user = await ctx.store.table('users').get(input.customerId);
     if (!user || user.deleted_at) throw BadRequest('Cliente sconosciuto');
     const repair = input.repairRef ? await ctx.store.table('repairs').findOne({ gestionale_ref: input.repairRef }) : null;
+    if (input.repairRef && (!repair || repair.customer_user_id !== user.id)) throw BadRequest('Riparazione non coerente con il cliente');
+    if (input.deviceId) {
+      const device = await ctx.store.table('devices').get(input.deviceId);
+      if (!device || !(await canAccessDevice(ctx, user.id, device))) throw BadRequest('Il dispositivo non appartiene al cliente');
+    }
     const bytes = new Uint8Array(Buffer.from(input.contentBase64, 'base64'));
     if (bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024) throw BadRequest('File vuoto o oltre 10 MB');
     const doc = await storeDocument(ctx, {

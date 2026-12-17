@@ -1,0 +1,179 @@
+/**
+ * Genera dalla definizione unica (`src/infra/store/schema.ts` + `relations.ts`):
+ *  - `supabase/migrations/0001_init.sql`  (Postgres / Supabase)
+ *  - `pocketbase/collections.json`         (PocketBase ≥ 0.23, Impostazioni → Importa collection)
+ *
+ * Uso: npm run schema:generate -w @bottega/api
+ * Un test verifica che i file nel repository siano aggiornati.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FOREIGN_KEYS, INDEXES } from '../src/infra/store/relations';
+import { SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
+import { PB_PREFIX, pbFieldType } from '../src/infra/store/pocketbase';
+
+type ColDef = { type: ColType; nullable: boolean; values?: readonly string[] };
+const tables = Object.keys(SCHEMA) as TableName[];
+const columnsOf = (t: TableName) => Object.entries(SCHEMA[t].columns as Record<string, ColDef>);
+
+const PG_TYPES: Record<ColType, string> = {
+  uuid: 'uuid',
+  text: 'text',
+  int: 'integer',
+  bool: 'boolean',
+  timestamp: 'timestamptz',
+  date: 'date',
+  json: 'jsonb',
+};
+
+const TABLE_COMMENTS: Partial<Record<TableName, string>> = {
+  users: 'Clienti. La cancellazione account anonimizza la riga (deleted_at) per conservare i documenti fiscali.',
+  sessions: 'Sessioni: refresh token ruotati, salvati solo come hash SHA-256.',
+  otp_challenges: 'Codici OTP: solo hash con pepper; destinazione cifrata. Cancellati dopo 24 ore.',
+  devices: 'Passaporto del dispositivo. Seriale e IMEI cifrati AES-256-GCM dall’API; in chiaro solo le ultime 4 cifre.',
+  repairs: 'Stato autorevole dal gestionale; version per la concorrenza ottimistica.',
+  payments: 'Nessun dato di carta: solo riferimenti del provider (Stripe) e importi calcolati dal server.',
+  plans: 'Piani di assistenza del negozio (non assicurativi). Prezzi modificabili qui senza aggiornare l’app.',
+  notifications: 'Centro notifiche: ogni push ha qui la sua copia. Mai dati sensibili nel testo.',
+  consents: 'Registro dei consensi, solo in aggiunta (append-only).',
+  audit_log: 'Registro delle operazioni sensibili. Conservazione 12 mesi.',
+  outbox: 'Messaggi verso il gestionale (consegna affidabile con nuovi tentativi).',
+};
+
+const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+export function renderSql(): string {
+  const out: string[] = [
+    '-- Bottega Tech · App clienti · schema Fase 1 (Supabase / Postgres)',
+    '-- GENERATO da apps/api/scripts/generate-schemas.ts: non modificare a mano.',
+    '-- Fonte: apps/api/src/infra/store/schema.ts e relations.ts.',
+    '--',
+    '-- Accesso: solo l’API del negozio, con la chiave service_role. RLS attivo e',
+    '-- nessuna policy: l’app e la chiave anon non possono leggere né scrivere.',
+    '',
+    'begin;',
+    '',
+  ];
+  for (const t of tables) {
+    const lines: string[] = [];
+    for (const [name, col] of columnsOf(t)) {
+      let line = `  ${name} ${PG_TYPES[col.type]}`;
+      if (name === 'id') line += ' primary key';
+      else if (!col.nullable) line += ' not null';
+      if (col.values) line += ` check (${name} in (${col.values.map(q).join(', ')}))`;
+      lines.push(line);
+    }
+    for (const set of SCHEMA[t].unique) lines.push(`  constraint ${t}_${set.join('_')}_key unique (${set.join(', ')})`);
+    out.push(`create table public.${t} (\n${lines.join(',\n')}\n);`);
+    if (TABLE_COMMENTS[t]) out.push(`comment on table public.${t} is ${q(TABLE_COMMENTS[t]!)};`);
+    out.push('');
+  }
+
+  out.push('-- Chiavi esterne (dopo le tabelle: payments ↔ documents si riferiscono a vicenda)');
+  for (const f of FOREIGN_KEYS) {
+    out.push(
+      `alter table public.${f.table} add constraint ${f.table}_${f.column}_fkey foreign key (${f.column}) references public.${f.references} (id) on delete ${f.onDelete};`,
+    );
+  }
+  out.push('', '-- Indici di ricerca');
+  for (const [t, cols] of INDEXES) out.push(`create index ${t}_${cols.join('_')}_idx on public.${t} (${cols.join(', ')});`);
+
+  out.push('', '-- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati');
+  for (const t of tables) {
+    out.push(`alter table public.${t} enable row level security;`);
+    out.push(`revoke all on public.${t} from anon, authenticated;`);
+  }
+  out.push(
+    '',
+    '-- Bucket privato per PDF e allegati (solo link firmati generati dall’API)',
+    "insert into storage.buckets (id, name, public) values ('documents', 'documents', false) on conflict (id) do nothing;",
+    '',
+    'commit;',
+    '',
+  );
+  return out.join('\n');
+}
+
+/* ------------------------------------------------------------------ */
+
+const fieldId = (t: string, name: string) => `f_${t}_${name}`.slice(0, 100);
+const collectionId = (t: string) => `pbc_${PB_PREFIX}${t}`;
+
+export function renderPocketBase(): string {
+  const collections = tables.map((t) => {
+    const fks = new Map(FOREIGN_KEYS.filter((f) => f.table === t).map((f) => [f.column, f]));
+    const fields = columnsOf(t).map(([name, col]) => {
+      const base = { id: fieldId(t, name), name, system: name === 'id', hidden: false, presentable: false };
+      if (name === 'id') {
+        return { ...base, type: 'text', primaryKey: true, required: true, min: 36, max: 36, pattern: '^[0-9a-f-]{36}$', autogeneratePattern: '' };
+      }
+      const fk = fks.get(name);
+      if (fk) {
+        return {
+          ...base,
+          type: 'relation',
+          required: !col.nullable,
+          collectionId: collectionId(fk.references),
+          cascadeDelete: fk.onDelete === 'cascade',
+          minSelect: 0,
+          maxSelect: 1,
+        };
+      }
+      if (col.values) return { ...base, type: 'select', required: false, maxSelect: 1, values: [...col.values] };
+      switch (pbFieldType(col.type, col.nullable)) {
+        case 'number':
+          return { ...base, type: 'number', required: false, onlyInt: true, min: null, max: null };
+        case 'bool':
+          return { ...base, type: 'bool', required: false };
+        case 'date':
+          return { ...base, type: 'date', required: !col.nullable, min: '', max: '' };
+        case 'json':
+          return { ...base, type: 'json', required: false, maxSize: 2_000_000 };
+        default:
+          return { ...base, type: 'text', required: false, primaryKey: false, min: 0, max: 20_000, pattern: '', autogeneratePattern: '' };
+      }
+    });
+    const cols = SCHEMA[t].columns as Record<string, ColDef>;
+    const name = PB_PREFIX + t;
+    const indexes = [
+      ...SCHEMA[t].unique.map((set) => {
+        // PocketBase salva '' al posto di NULL: l'unicità vale solo sui valori presenti.
+        const partial = set.filter((c) => cols[c]!.nullable).map((c) => `\`${c}\` != ''`);
+        return `CREATE UNIQUE INDEX \`idx_${name}_${set.join('_')}\` ON \`${name}\` (${set.map((c) => `\`${c}\``).join(', ')})${partial.length ? ` WHERE ${partial.join(' AND ')}` : ''}`;
+      }),
+      ...INDEXES.filter(([it]) => it === t).map(([, set]) => `CREATE INDEX \`idx_${name}_${set.join('_')}\` ON \`${name}\` (${set.map((c) => `\`${c}\``).join(', ')})`),
+    ];
+    return {
+      id: collectionId(t),
+      name,
+      type: 'base',
+      system: false,
+      // Regole null = solo superuser: l'app passa sempre dall'API.
+      listRule: null,
+      viewRule: null,
+      createRule: null,
+      updateRule: null,
+      deleteRule: null,
+      fields,
+      indexes,
+    };
+  });
+  return JSON.stringify(collections, null, 2) + '\n';
+}
+
+export const OUTPUTS = {
+  sql: 'supabase/migrations/0001_init.sql',
+  pocketbase: 'pocketbase/collections.json',
+};
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const [kind, rel] of Object.entries(OUTPUTS)) {
+    const file = join(root, rel);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, kind === 'sql' ? renderSql() : renderPocketBase());
+    console.log(`scritto ${rel}`);
+  }
+}

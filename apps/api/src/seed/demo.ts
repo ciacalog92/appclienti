@@ -151,9 +151,9 @@ const PLANS = [
   },
 ];
 
-export async function seedDemo(ctx: Ctx): Promise<{ users: Record<string, string> }> {
+export async function seedDemo(ctx: Ctx): Promise<{ ids: Record<string, string> }> {
   const s = ctx.store;
-  if (await s.table('plans').count()) return { users: {} };
+  if (await s.table('plans').count()) return { ids: {} };
   const now = ctx.clock.now();
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   const ahead = (ms: number) => new Date(now.getTime() + ms).toISOString();
@@ -558,5 +558,5 @@ export async function seedDemo(ctx: Ctx): Promise<{ users: Record<string, string
   }
 
   ctx.log.info('Dati DEMO caricati', { utenti: Object.values(DEMO_USERS).map((u) => u.email), password: DEMO_PASSWORD });
-  return { users: { giulia: giulia.id, marco: marco.id, iphone: iphone.id, mac: mac.id, repairQuote: r3.id, repairMarco: r4.id, location: location.id, subscription: sub.id } };
+  return { ids: { giulia: giulia.id, marco: marco.id, iphone: iphone.id, mac: mac.id, repairQuote: r3.id, repairMarco: r4.id, location: location.id, subscription: sub.id } };
 }

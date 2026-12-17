@@ -32,7 +32,7 @@ export const DeviceInfoSchema = z.object({
   platform: z.enum(PLATFORMS),
 });
 
-export const EmailSchema = z.email('Email non valida').trim().toLowerCase().max(254);
+export const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email('Email non valida'));
 export const PasswordSchema = z
   .string()
   .min(10, 'Almeno 10 caratteri')

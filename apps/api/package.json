@@ -9,7 +9,9 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "pocketbase:schema": "tsx scripts/generate-pocketbase-schema.ts"
+    "schema:generate": "tsx scripts/generate-schemas.ts",
+    "test:supabase": "TEST_STORE=supabase vitest run",
+    "test:pocketbase": "TEST_STORE=pocketbase vitest run"
   },
   "dependencies": {
     "@bottega/shared": "*",

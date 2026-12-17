@@ -10,7 +10,8 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(4000),
   PUBLIC_BASE_URL: z.url().default('http://localhost:4000'),
-  DEMO_MODE: bool.default(true),
+  /** Predefinito: attiva fuori produzione, spenta in produzione. */
+  DEMO_MODE: bool.optional(),
   STORE_DRIVER: z.enum(['memory', 'supabase', 'pocketbase']).default('memory'),
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
@@ -45,7 +46,8 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
-export interface Config extends Env {
+export interface Config extends Omit<Env, 'DEMO_MODE'> {
+  DEMO_MODE: boolean;
   jwtSecret: string;
   dataEncryptionKey: string;
   otpPepper: string;
@@ -60,7 +62,8 @@ export interface Config extends Env {
  * volo (validi fino al riavvio); in produzione sono obbligatori.
  */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
-  const parsed = EnvSchema.parse(env);
+  const raw = EnvSchema.parse(env);
+  const parsed = { ...raw, DEMO_MODE: raw.DEMO_MODE ?? raw.NODE_ENV !== 'production' };
   const generated: string[] = [];
   const secret = (name: keyof Env, value: string | undefined, bytes = 48): string => {
     if (value) return value;

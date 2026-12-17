@@ -77,7 +77,7 @@ export function fromPb(name: TableName, rec: Record<string, unknown>): Record<st
   const out: Record<string, unknown> = {};
   for (const [key, col] of Object.entries(cols)) {
     const v = rec[key];
-    if (v == null || (v === '' && col.nullable && nullAsEmpty(col.type))) out[key] = null;
+    if (v == null || (v === '' && col.nullable)) out[key] = null;
     else if (col.type === 'timestamp') out[key] = new Date(String(v).replace(' ', 'T')).toISOString();
     else if (col.type === 'date') out[key] = new Date(String(v).replace(' ', 'T')).toISOString().slice(0, 10);
     else if (col.type === 'int') out[key] = Number(v);
@@ -101,7 +101,11 @@ export function buildFilter(pb: Pick<PocketBaseLike, 'filter'>, name: TableName,
     if (!col) throw new Error(`Colonna sconosciuta ${name}.${cond.field}`);
     const empty = nullAsEmpty(col.type) ? "''" : 'null';
     if (cond.op === 'eq') parts.push(cond.value === null ? `${cond.field} = ${empty}` : param(cond.field, '=', cond.value, col.type));
-    else if (cond.op === 'ne') parts.push(cond.value === null ? `${cond.field} != ${empty}` : param(cond.field, '!=', cond.value, col.type));
+    else if (cond.op === 'ne') {
+      // Come in SQL: `<> x` esclude i valori vuoti.
+      if (cond.value === null) parts.push(`${cond.field} != ${empty}`);
+      else parts.push(col.nullable ? `(${param(cond.field, '!=', cond.value, col.type)} && ${cond.field} != ${empty})` : param(cond.field, '!=', cond.value, col.type));
+    }
     else if (cond.op === 'in') {
       if (cond.value.length === 0) return null;
       parts.push(`(${cond.value.map((v) => param(cond.field, '=', v, col.type)).join(' || ')})`);

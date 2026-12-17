@@ -52,6 +52,7 @@ export const REPAIR_STATUS_DESCRIPTIONS: Record<RepairStatus, string> = {
 
 /** Stati finali: non si riaprono dall'app. */
 export const REPAIR_TERMINAL_STATUSES: readonly RepairStatus[] = ['delivered', 'cancelled'];
+export const REPAIR_OPEN_STATUSES: readonly RepairStatus[] = REPAIR_STATUSES.filter((s) => !REPAIR_TERMINAL_STATUSES.includes(s));
 
 /** Ordine di avanzamento mostrato nella barra di progresso (senza "annullata"). */
 export const REPAIR_PROGRESS: readonly RepairStatus[] = [

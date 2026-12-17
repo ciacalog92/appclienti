@@ -31,7 +31,8 @@ export function matches(row: Record<string, unknown>, conds: ParsedCond[], types
       case 'in':
         return cond.value.some((v) => comparable(t, v) === a);
       case 'ne':
-        return cond.value === null ? a != null : a !== comparable(t, cond.value);
+        // Come in SQL: `col <> x` non include le righe con col NULL.
+        return cond.value === null ? a != null : a != null && a !== comparable(t, cond.value);
       default: {
         if (a == null) return false;
         const b = comparable(t, cond.value) as number | string;
@@ -48,9 +49,25 @@ export function matches(row: Record<string, unknown>, conds: ParsedCond[], types
 class MemoryTable<K extends TableName> implements Table<Rows[K]> {
   private readonly rows = new Map<string, Rows[K]>();
   private readonly types: Record<string, ColType>;
+  private readonly allowed: Record<string, readonly string[] | undefined>;
 
   constructor(private readonly name: K) {
-    this.types = Object.fromEntries(Object.entries(SCHEMA[name].columns).map(([k, col]) => [k, col.type]));
+    const cols = SCHEMA[name].columns as Record<string, { type: ColType; values?: readonly string[] }>;
+    this.types = Object.fromEntries(Object.entries(cols).map(([k, col]) => [k, col.type]));
+    this.allowed = Object.fromEntries(Object.entries(cols).map(([k, col]) => [k, col.values]));
+  }
+
+  /** Come un database vero: una colonna sconosciuta è un errore, non un filtro vuoto. */
+  private checkColumns(keys: Iterable<string>, op: string) {
+    for (const k of keys) if (!(k in this.types)) throw new Error(`${this.name}.${op}: colonna sconosciuta «${k}»`);
+  }
+
+  /** Come i CHECK di Postgres: un valore fuori elenco è un errore. */
+  private checkValues(row: Record<string, unknown>) {
+    for (const [k, v] of Object.entries(row)) {
+      const allowed = this.allowed[k];
+      if (allowed && v != null && !allowed.includes(v as string)) throw new Error(`${this.name}.${k}: valore non ammesso «${String(v)}»`);
+    }
   }
 
   private checkUnique(row: Record<string, unknown>, ignoreId?: string) {
@@ -75,6 +92,8 @@ class MemoryTable<K extends TableName> implements Table<Rows[K]> {
 
   async findMany(where?: Where<Rows[K]>, opts: FindOptions<Rows[K]> = {}) {
     const conds = parseWhere(where as Record<string, unknown>);
+    this.checkColumns(conds.map((c) => c.field), 'where');
+    if (opts.orderBy) this.checkColumns([opts.orderBy as string], 'orderBy');
     let list = [...this.rows.values()].filter((r) => matches(r as Record<string, unknown>, conds, this.types));
     if (opts.orderBy) {
       const key = opts.orderBy;
@@ -96,6 +115,10 @@ class MemoryTable<K extends TableName> implements Table<Rows[K]> {
   }
 
   async insert(row: Rows[K]) {
+    this.checkColumns(Object.keys(row), 'insert');
+    const missing = Object.keys(this.types).filter((k) => !(k in (row as object)));
+    if (missing.length) throw new Error(`${this.name}.insert: mancano le colonne ${missing.join(', ')}`);
+    this.checkValues(row as Record<string, unknown>);
     if (this.rows.has(row.id)) throw new UniqueViolation(this.name, ['id']);
     this.checkUnique(row as Record<string, unknown>);
     this.rows.set(row.id, clone(row));
@@ -103,6 +126,8 @@ class MemoryTable<K extends TableName> implements Table<Rows[K]> {
   }
 
   async update(id: string, patch: Partial<Rows[K]>, opts: { expectVersion?: number } = {}) {
+    this.checkColumns(Object.keys(patch), 'update');
+    this.checkValues(patch as Record<string, unknown>);
     const current = this.rows.get(id);
     if (!current) throw new RowNotFound(this.name, id);
     if (opts.expectVersion != null && (current as Record<string, unknown>).version !== opts.expectVersion) {

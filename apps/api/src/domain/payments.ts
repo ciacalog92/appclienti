@@ -73,17 +73,31 @@ async function resolveTarget(ctx: Ctx, actor: Actor, input: PaymentIntentInput):
   throw NotEnabled('La caparra per bloccare il ricambio arriverà con la diagnosi AI (Fase 2)');
 }
 
+async function describePayment(ctx: Ctx, p: PaymentRow): Promise<string> {
+  if (p.purpose === 'repair') {
+    const r = await ctx.store.table('repairs').get(p.reference_id);
+    return r ? `Riparazione ${r.code}` : 'Riparazione';
+  }
+  if (p.purpose === 'subscription') {
+    const sub = await ctx.store.table('subscriptions').get(p.reference_id);
+    const plan = sub ? await ctx.store.table('plans').get(sub.plan_id) : null;
+    return plan ? `Piano ${plan.name}` : 'Piano di assistenza';
+  }
+  return 'Pagamento';
+}
+
 export async function createPaymentIntent(ctx: Ctx, actor: Actor, input: PaymentIntentInput): Promise<PaymentIntentDTO> {
   const t = ctx.store.table('payments');
-  const target = await resolveTarget(ctx, actor, input);
-
+  // Un nuovo tentativo con la stessa chiave restituisce lo stesso pagamento,
+  // anche se nel frattempo è già andato a buon fine.
   const same = await t.findOne({ idempotency_key: input.idempotencyKey });
   if (same) {
     if (same.user_id !== actor.userId || same.purpose !== input.purpose || same.reference_id !== input.referenceId) {
       throw Conflict('Chiave di idempotenza già usata per un altro pagamento');
     }
-    return toIntentDTO(ctx, same, target.description, null);
+    return toIntentDTO(ctx, same, await describePayment(ctx, same), null);
   }
+  const target = await resolveTarget(ctx, actor, input);
   // Un solo pagamento aperto per volta sullo stesso oggetto e con lo stesso importo.
   const open = await t.findOne({ user_id: actor.userId, reference_id: input.referenceId, status: 'requires_confirmation' });
   if (open && open.amount_cents === target.amountCents) return toIntentDTO(ctx, open, target.description, null);
@@ -164,6 +178,14 @@ export async function handlePaymentResult(ctx: Ctx, paymentId: string, result: '
     return failed;
   }
 
+  // Due webhook in parallelo per lo stesso pagamento: il vincolo unico fa
+  // passare solo il primo, così ricevuta e attivazioni non si duplicano.
+  try {
+    await ctx.store.table('idempotency_keys').insert({ id: uuid(), scope: 'payment.succeeded', key: p.id, response: { status: 200, body: null }, created_at: now });
+  } catch (err) {
+    if (err instanceof UniqueViolation) return (await t.get(p.id)) ?? p;
+    throw err;
+  }
   let paid = await t.update(p.id, { status: 'succeeded', succeeded_at: now, failure_reason: null, updated_at: now });
   const user = await ctx.store.table('users').get(p.user_id);
   let description = 'Pagamento';

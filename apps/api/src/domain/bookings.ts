@@ -1,4 +1,5 @@
 import {
+  REPAIR_OPEN_STATUSES,
   BOOKING_STATUS_LABELS,
   PROBLEM_CATEGORY_LABELS,
   SERVICE_MODE_LABELS,
@@ -87,8 +88,7 @@ export async function toBookingDTO(ctx: Ctx, b: BookingRow, device?: DeviceRow, 
   const d = device ?? (await ctx.store.table('devices').get(b.device_id));
   const l = location ?? (await ctx.store.table('locations').get(b.location_id));
   if (!d || !l) throw NotFound('Prenotazione non trovata');
-  const changeable =
-    (b.status === 'confirmed' || b.status === 'requested') && new Date(b.starts_at).getTime() - ctx.clock.now().getTime() > MIN_CHANGE_NOTICE_MS;
+  const changeable = isOpen(b) && !tooLate(ctx, b);
   return {
     id: b.id,
     status: b.status,
@@ -117,6 +117,8 @@ export async function createBooking(ctx: Ctx, actor: Actor, input: BookingCreate
   if (open.some((b) => new Date(b.starts_at) > ctx.clock.now())) {
     throw Conflict('Hai già un appuntamento per questo dispositivo: puoi modificarlo dalla prenotazione.');
   }
+  const inRepair = await ctx.store.table('repairs').findOne({ device_id: device.id, status: { in: [...REPAIR_OPEN_STATUSES] } });
+  if (inRepair) throw Conflict('Questo dispositivo è già in laboratorio: segui la riparazione in corso.');
   const id = uuid();
   const problemDescription = input.problemDescription ?? '';
   const result = await ctx.gestionale.createBooking({
@@ -174,9 +176,12 @@ export async function getBooking(ctx: Ctx, actor: Actor, id: string): Promise<Bo
   return toBookingDTO(ctx, await requireBooking(ctx, actor.userId, id));
 }
 
+const isOpen = (b: BookingRow) => b.status === 'confirmed' || b.status === 'requested';
+const tooLate = (ctx: Ctx, b: BookingRow) => new Date(b.starts_at).getTime() - ctx.clock.now().getTime() < MIN_CHANGE_NOTICE_MS;
+
 function assertChangeable(ctx: Ctx, b: BookingRow) {
-  if (b.status !== 'confirmed' && b.status !== 'requested') throw Conflict('Questa prenotazione non si può più modificare');
-  if (new Date(b.starts_at).getTime() - ctx.clock.now().getTime() <= MIN_CHANGE_NOTICE_MS) {
+  if (!isOpen(b)) throw Conflict('Questa prenotazione non si può più modificare');
+  if (tooLate(ctx, b)) {
     throw Conflict('Mancano meno di 2 ore: per modifiche chiama il negozio');
   }
 }

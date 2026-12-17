@@ -42,7 +42,7 @@ export default function TabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: palette.nero },
         tabBarStyle: {
-          backgroundColor: 'rgba(22,22,23,0.94)',
+          backgroundColor: 'rgba(255,255,255,0.94)',
           borderTopColor: palette.filetto,
           borderTopWidth: 0.5,
           height,
@@ -51,7 +51,7 @@ export default function TabsLayout() {
           ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as object) : null),
         },
         tabBarActiveTintColor: palette.oro,
-        tabBarInactiveTintColor: '#8E8E93',
+        tabBarInactiveTintColor: '#8C8478',
         tabBarItemStyle: { paddingHorizontal: 0 },
         tabBarAllowFontScaling: true,
       }}

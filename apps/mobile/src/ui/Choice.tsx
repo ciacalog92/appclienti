@@ -40,9 +40,9 @@ export function Choices<T extends string>({
                   justifyContent: 'center',
                   paddingHorizontal: space.l,
                   paddingVertical: space.s,
-                  borderRadius: radius.campo,
-                  borderWidth: 1.5,
-                  borderColor: selected ? palette.oro : 'transparent',
+                  borderRadius: radius.chip,
+                  borderWidth: 1,
+                  borderColor: selected ? palette.oro : palette.filetto,
                   backgroundColor: selected ? palette.oroVelo : pressed ? palette.neroRialzato2 : palette.neroRialzato,
                 })}
               >
@@ -178,9 +178,9 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: '#39393D', true: palette.oro }}
-        thumbColor={palette.avorio}
-        ios_backgroundColor="#39393D"
+        trackColor={{ false: '#E3DDD0', true: palette.oro }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor="#E3DDD0"
       />
     </View>
   );

@@ -18,11 +18,11 @@ const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 
   /** Bottone pieno d'oro: l'azione principale della schermata. */
   primary: { bg: palette.oro, bgPressed: palette.oroPremuto, text: 'onGold' },
   /** Bottone grigio con testo d'oro, come i bottoni "tinted" di iOS. */
-  secondary: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'gold' },
-  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato, text: 'gold' },
-  danger: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'alert' },
+  secondary: { bg: palette.neroRialzato2, bgPressed: '#EDE8DC', text: 'gold' },
+  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },
+  danger: { bg: palette.neroRialzato, bgPressed: palette.sienaVelo, text: 'alert' },
   /** Bottone scuro sopra le superfici chiare. */
-  ink: { bg: palette.inchiostro, bgPressed: '#3A3A3C', text: 'primary' },
+  ink: { bg: palette.neroRialzato2, bgPressed: '#EDE8DC', text: 'gold' },
 };
 
 export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, ...rest }: ButtonProps) {
@@ -45,15 +45,17 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
         paddingHorizontal: space.xl,
         paddingVertical: space.s,
         borderRadius: radius.bottone,
-        backgroundColor: pressed ? s.bgPressed : s.bg,
-        opacity: off && !busy ? 0.4 : 1,
+        backgroundColor: off && !busy && variant === 'primary' ? palette.disabilitato : pressed ? s.bgPressed : s.bg,
+        borderWidth: variant === 'danger' ? 1 : 0,
+        borderColor: palette.sienaVelo,
+        opacity: off && !busy && variant !== 'primary' ? 0.4 : 1,
         transform: [{ scale: pressed && variant !== 'quiet' ? 0.985 : 1 }],
       })}
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.nero : palette.oro} /> : null}
-        <Txt variant="body" tone={s.text} weight="600" align="center">
+        {busy ? <ActivityIndicator color={variant === 'primary' ? '#FFFFFF' : palette.oro} /> : null}
+        <Txt variant="body" tone={off && !busy && variant === 'primary' ? 'onGold' : s.text} weight="600" align="center">
           {label}
         </Txt>
       </View>

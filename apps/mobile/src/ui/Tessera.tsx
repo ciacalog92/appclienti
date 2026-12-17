@@ -13,17 +13,17 @@ export function Tessera({ device }: { device: DeviceDTO }) {
   const activeWarranty = device.warranties.find((w) => w.active);
   const details = [device.capacityGb ? `${device.capacityGb} GB` : null, device.color].filter(Boolean).join(', ');
   return (
-    <View style={{ borderRadius: radius.tessera, overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(217,174,85,0.35)' }}>
+    <View style={{ borderRadius: radius.tessera, overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(122,90,20,0.25)' }}>
       <Svg accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="tessera" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#3A2F1C" />
-            <Stop offset="0.45" stopColor="#1E1A14" />
-            <Stop offset="1" stopColor="#0E0D0B" />
+            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset="0.45" stopColor="#FBF7EE" />
+            <Stop offset="1" stopColor="#F1EADB" />
           </LinearGradient>
           <LinearGradient id="riflesso" x1="0" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor="#D9AE55" stopOpacity="0.22" />
-            <Stop offset="0.5" stopColor="#D9AE55" stopOpacity="0" />
+            <Stop offset="0" stopColor="#7A5A14" stopOpacity="0.10" />
+            <Stop offset="0.5" stopColor="#7A5A14" stopOpacity="0" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#tessera)" />

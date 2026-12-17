@@ -16,7 +16,7 @@ const toneColor: Record<Tone, string> = {
   inkGold: palette.oroBrunito,
   inkAlert: palette.siena,
   inkSuccess: palette.verde,
-  onGold: palette.nero,
+  onGold: '#FFFFFF',
 };
 
 const defaultWeight: Record<TypeVariant, TextStyle['fontWeight']> = {

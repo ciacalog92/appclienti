@@ -96,12 +96,12 @@ export default function Prenotazione() {
               </Txt>
               {slots.isPending ? <Loading /> : null}
               {slots.data ? (
-                <View style={{ backgroundColor: palette.nero, padding: space.m, borderRadius: 4 }}>
+                <View style={{ backgroundColor: palette.neroRialzato2, padding: space.m, borderRadius: 14 }}>
                   <SlotPicker slots={slots.data} value={slotId} onChange={setSlotId} />
                 </View>
               ) : null}
-              <Button label="Conferma il nuovo orario" variant="ink" disabled={!slotId} busy={reschedule.isPending} onPress={() => reschedule.mutate()} />
-              <Button label="Lascia com’è" variant="ink" onPress={() => setChanging(false)} />
+              <Button label="Conferma il nuovo orario" variant="primary" disabled={!slotId} busy={reschedule.isPending} onPress={() => reschedule.mutate()} />
+              <Button label="Lascia com’è" variant="secondary" onPress={() => setChanging(false)} />
             </Slip>
           ) : b.canModify ? (
             <Button label="Cambia giorno o orario" variant="secondary" onPress={() => setChanging(true)} />

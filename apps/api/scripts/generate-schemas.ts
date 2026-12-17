@@ -100,10 +100,15 @@ export function renderSql(migration: 'init' | 'fase2' = 'init'): string {
   out.push('', '-- Indici di ricerca');
   for (const [t, cols] of INDEXES.filter(([it]) => only.includes(it))) out.push(`create index ${t}_${cols.join('_')}_idx on public.${t} (${cols.join(', ')});`);
 
-  out.push('', '-- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati');
+  out.push(
+    '',
+    '-- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati.',
+    '-- Solo l’API (service_role) legge e scrive: i progetti Supabase recenti non le danno più questi permessi da soli.',
+  );
   for (const t of only) {
     out.push(`alter table public.${t} enable row level security;`);
     out.push(`revoke all on public.${t} from anon, authenticated;`);
+    out.push(`grant select, insert, update, delete on public.${t} to service_role;`);
   }
   if (migration === 'init') {
     out.push(

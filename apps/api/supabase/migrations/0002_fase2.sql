@@ -85,12 +85,16 @@ create index org_invites_org_id_idx on public.org_invites (org_id);
 create index approval_requests_org_id_status_idx on public.approval_requests (org_id, status);
 create index approval_requests_quote_id_idx on public.approval_requests (quote_id);
 
--- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati
+-- Nessun accesso diretto dall’app: RLS attivo senza policy, privilegi revocati.
+-- Solo l’API (service_role) legge e scrive: i progetti Supabase recenti non le danno più questi permessi da soli.
 alter table public.diagnosis_sessions enable row level security;
 revoke all on public.diagnosis_sessions from anon, authenticated;
+grant select, insert, update, delete on public.diagnosis_sessions to service_role;
 alter table public.org_invites enable row level security;
 revoke all on public.org_invites from anon, authenticated;
+grant select, insert, update, delete on public.org_invites to service_role;
 alter table public.approval_requests enable row level security;
 revoke all on public.approval_requests from anon, authenticated;
+grant select, insert, update, delete on public.approval_requests to service_role;
 
 commit;

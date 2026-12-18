@@ -93,7 +93,10 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           borderRadius: 24,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: pressed ? palette.premuto : 'rgba(44,44,46,0.9)',
+          backgroundColor: pressed ? palette.premuto : palette.barra,
+          borderWidth: 0.5,
+          borderColor: palette.filetto,
+          boxShadow: palette.ombra,
           ...blur,
         })}
       >
@@ -116,10 +119,10 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           padding: 6,
           gap: 4,
           borderRadius: 999,
-          backgroundColor: 'rgba(28,28,30,0.92)',
+          backgroundColor: palette.barra,
           borderWidth: 0.5,
           borderColor: palette.filetto,
-          boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+          boxShadow: palette.ombra,
           ...blur,
         }}
       >

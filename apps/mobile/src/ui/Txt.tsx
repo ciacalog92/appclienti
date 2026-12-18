@@ -2,9 +2,9 @@ import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, type TypeVariant } from '../theme/tokens';
 
-export type Tone = 'primary' | 'secondary' | 'tertiary' | 'gold' | 'alert' | 'success' | 'ink' | 'inkMuted' | 'inkGold' | 'inkAlert' | 'inkSuccess' | 'onGold';
+export type Tone = 'primary' | 'secondary' | 'tertiary' | 'gold' | 'alert' | 'success' | 'ink' | 'inkMuted' | 'inkGold' | 'inkAlert' | 'inkSuccess' | 'onGold' | 'onInk';
 
-const toneColor: Record<Tone, string> = {
+const toneColor = (): Record<Tone, string> => ({
   primary: palette.avorio,
   secondary: palette.avorioSpento,
   tertiary: palette.avorioTenue,
@@ -17,7 +17,8 @@ const toneColor: Record<Tone, string> = {
   inkAlert: palette.siena,
   inkSuccess: palette.verde,
   onGold: palette.suOro,
-};
+  onInk: palette.suInchiostro,
+});
 
 const defaultWeight: Record<TypeVariant, TextStyle['fontWeight']> = {
   display: '700',
@@ -51,7 +52,7 @@ export function Txt({ variant = 'body', tone = 'primary', serif, weight, tabular
       {...rest}
       style={[
         t.type(variant),
-        { color: toneColor[tone], textAlign: align, fontWeight: weight ?? (serif ? '700' : defaultWeight[variant]) },
+        { color: toneColor()[tone], textAlign: align, fontWeight: weight ?? (serif ? '700' : defaultWeight[variant]) },
         isHeading ? { letterSpacing: variant === 'display' ? 0.35 : 0.2 } : null,
         tabular ? { fontVariant: ['tabular-nums'] } : null,
         style,

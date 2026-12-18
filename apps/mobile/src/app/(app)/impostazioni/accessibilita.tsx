@@ -1,13 +1,23 @@
 import { useState } from 'react';
 import { errorMessage } from '../../../lib/api';
 import { usePrefs } from '../../../lib/prefs';
-import { Screen, ToggleRow, Txt } from '../../../ui';
+import { Choices, Screen, ToggleRow, Txt } from '../../../ui';
 
 export default function Accessibilita() {
-  const { senior, setSenior } = usePrefs();
+  const { senior, setSenior, aspetto, setAspetto } = usePrefs();
   const [error, setError] = useState<string | null>(null);
   return (
     <Screen>
+      <Choices
+        label="Aspetto"
+        options={[
+          { value: 'auto', label: 'Automatico', detail: 'Come il telefono' },
+          { value: 'light', label: 'Giorno' },
+          { value: 'dark', label: 'Notte' },
+        ]}
+        value={aspetto}
+        onChange={setAspetto}
+      />
       <ToggleRow
         label="Testo grande"
         detail="Caratteri più grandi del 25% e pulsanti più alti. Vale su tutti i dispositivi con cui accedi."

@@ -10,9 +10,14 @@ import { loadPref, savePref } from './tokens';
  * sul telefono, così chi la attiva nella schermata iniziale la ritrova.
  */
 
+/** Aspetto: segue il telefono (automatico) oppure sempre giorno / sempre notte. */
+export type Aspetto = 'auto' | 'light' | 'dark';
+
 interface Prefs {
   senior: boolean;
   setSenior: (v: boolean) => Promise<void>;
+  aspetto: Aspetto;
+  setAspetto: (v: Aspetto) => void;
 }
 
 const PrefsContext = createContext<Prefs | null>(null);
@@ -20,9 +25,18 @@ const PrefsContext = createContext<Prefs | null>(null);
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const { user, setUser } = useAuth();
   const [local, setLocal] = useState(false);
+  const [aspetto, setAspettoState] = useState<Aspetto>('auto');
 
   useEffect(() => {
     loadPref('senior').then((v) => setLocal(v === '1'));
+    loadPref('aspetto').then((v) => {
+      if (v === 'light' || v === 'dark') setAspettoState(v);
+    });
+  }, []);
+
+  const setAspetto = useCallback((v: Aspetto) => {
+    setAspettoState(v);
+    savePref('aspetto', v).catch(() => {});
   }, []);
 
   const setSenior = useCallback(
@@ -34,7 +48,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     [user, setUser],
   );
 
-  const value = useMemo(() => ({ senior: user ? user.seniorMode : local, setSenior }), [user, local, setSenior]);
+  const value = useMemo(
+    () => ({ senior: user ? user.seniorMode : local, setSenior, aspetto, setAspetto }),
+    [user, local, setSenior, aspetto, setAspetto],
+  );
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
 }
 

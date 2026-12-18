@@ -6,7 +6,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 /** Schede principali più le schermate di dettaglio, aperte anche dalle notifiche. */
 export default function AppLayout() {
   return (
-    <Stack screenOptions={{ ...headerOptions, title: '' }}>
+    <Stack screenOptions={{ ...headerOptions(), title: '' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="dispositivi/[id]" options={{ title: 'Passaporto' }} />
       <Stack.Screen name="dispositivi/nuovo" options={{ title: 'Nuovo dispositivo', presentation: 'modal' }} />

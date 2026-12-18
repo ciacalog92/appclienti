@@ -17,13 +17,13 @@ export function Tessera({ device }: { device: DeviceDTO }) {
       <Svg accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="tessera" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#2C2C2E" />
-            <Stop offset="0.55" stopColor="#1C1C1E" />
-            <Stop offset="1" stopColor="#121214" />
+            <Stop offset="0" stopColor={palette.neroRialzato2} />
+            <Stop offset="0.55" stopColor={palette.neroRialzato} />
+            <Stop offset="1" stopColor={palette.nero} />
           </LinearGradient>
           <LinearGradient id="riflesso" x1="0" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor="#0A84FF" stopOpacity="0.16" />
-            <Stop offset="0.5" stopColor="#0A84FF" stopOpacity="0" />
+            <Stop offset="0" stopColor={palette.oro} stopOpacity="0.16" />
+            <Stop offset="0.5" stopColor={palette.oro} stopOpacity="0" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#tessera)" />

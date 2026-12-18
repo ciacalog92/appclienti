@@ -14,7 +14,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   full?: boolean;
 }
 
-const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'gold' | 'alert' | 'primary' }> = {
+const styles = (): Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'onInk' | 'gold' | 'alert' | 'primary' }> => ({
   /** Bottone pieno nel colore d'accento: l'azione principale della schermata. */
   primary: { bg: palette.oroPieno, bgPressed: palette.oroPremuto, text: 'onGold' },
   /** Bottone grigio con testo nel colore d'accento. */
@@ -22,12 +22,12 @@ const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 
   quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },
   danger: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'alert' },
   /** Bottone scuro sopra le superfici chiare. */
-  ink: { bg: palette.inchiostro, bgPressed: '#3A3A3C', text: 'onGold' },
-};
+  ink: { bg: palette.inchiostro, bgPressed: palette.inchiostroSpento, text: 'onInk' },
+});
 
 export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, ...rest }: ButtonProps) {
   const t = useTheme();
-  const s = styles[variant];
+  const s = styles()[variant];
   const off = disabled || busy;
   return (
     <Pressable
@@ -52,7 +52,7 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {busy ? <ActivityIndicator color={variant === 'primary' || variant === 'ink' ? palette.suOro : palette.oro} /> : null}
+        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : null}
         <Txt variant="body" tone={s.text} weight="600" align="center">
           {label}
         </Txt>

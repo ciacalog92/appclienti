@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
@@ -12,7 +13,7 @@ import { PushBridge } from '../lib/PushBridge';
 import { rememberLinkFromUrl } from '../lib/pendingLink';
 import { queryClient } from '../lib/query';
 import { ThemeProvider } from '../theme/ThemeProvider';
-import { palette } from '../theme/tokens';
+import { applyScheme, palette, type Scheme } from '../theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
@@ -21,7 +22,7 @@ rememberLinkFromUrl();
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider style={{ backgroundColor: palette.nero }}>
+    <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <PrefsProvider>
@@ -35,18 +36,30 @@ export default function RootLayout() {
 
 function Root() {
   const { status } = useAuth();
-  const { senior } = usePrefs();
+  const { senior, aspetto } = usePrefs();
+  const system = useColorScheme();
   const loaded = status !== 'loading';
+  const scheme: Scheme = aspetto === 'auto' ? (system === 'dark' ? 'dark' : 'light') : aspetto;
+  // I colori vanno aggiornati prima che i figli li leggano; al cambio l'albero
+  // viene rimontato (key) così ogni schermata si ridisegna con il nuovo tema.
+  applyScheme(scheme);
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});
   }, [loaded]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    document.documentElement.style.colorScheme = scheme;
+    document.body.style.backgroundColor = palette.nero;
+    document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute('content', palette.nero);
+  }, [scheme]);
+
   if (!loaded) return null;
   const signedIn = status === 'signedIn';
   return (
-    <ThemeProvider senior={senior}>
-      <StatusBar style="light" />
+    <ThemeProvider key={scheme} senior={senior}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <PushBridge enabled={signedIn} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.nero } }}>
         <Stack.Protected guard={signedIn} redirectTo={{ name: '(auth)' }}>

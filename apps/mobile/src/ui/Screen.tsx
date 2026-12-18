@@ -66,7 +66,7 @@ export function Screen({
         <View style={{ flex: 1 }}>{children}</View>
       )}
       {footer ? (
-        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: 'rgba(18,18,18,0.96)' }}>
+        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: palette.barra }}>
           {footer}
         </View>
       ) : null}

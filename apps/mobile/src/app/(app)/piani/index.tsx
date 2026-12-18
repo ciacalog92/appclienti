@@ -1,14 +1,14 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { BILLING_INTERVALS, BILLING_INTERVAL_LABELS, formatDate, formatEuro, type BillingInterval, type SubscriptionDTO } from '@bottega/shared';
+import { ScrollView, View } from 'react-native';
+import { BILLING_INTERVALS, BILLING_INTERVAL_LABELS, formatDate, formatEuro, type BillingInterval, type PlanDTO, type SubscriptionDTO } from '@bottega/shared';
 import { errorMessage, post } from '../../../lib/api';
 import { usePlans, useSubscriptions } from '../../../lib/data';
 import { confirm, notify } from '../../../lib/dialog';
 import { refreshAfterChange } from '../../../lib/query';
 import { palette, radius, space } from '../../../theme/tokens';
-import { Button, Choices, ErrorNote, Loading, PlanCard, Screen, Section, Slip, SlipRow, Txt } from '../../../ui';
+import { Button, Card, Choices, ErrorNote, IconChevron, IconShield, IconTile, Loading, Screen, Section, Slip, SlipRow, Txt } from '../../../ui';
 
 export default function Piani() {
   const plans = usePlans();
@@ -38,15 +38,62 @@ export default function Piani() {
         />
         {plans.isPending ? <Loading /> : null}
         {plans.error ? <ErrorNote error={plans.error} onRetry={() => plans.refetch()} /> : null}
-        {plans.data?.map((p) => (
-          <PlanCard key={p.code} plan={p} interval={interval}>
-            <Button label={`Scegli ${p.name}`} variant="ink" onPress={() => router.push({ pathname: '/piani/[code]', params: { code: p.code, interval } })} />
-          </PlanCard>
-        ))}
+        {plans.data?.length ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -space.l }}
+            contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}
+          >
+            {plans.data.map((p) => (
+              <PlanTile key={p.code} plan={p} interval={interval} />
+            ))}
+          </ScrollView>
+        ) : null}
+        <Txt variant="small" tone="tertiary">
+          Tocca un piano per vedere tutti i vantaggi e le condizioni.
+        </Txt>
       </Section>
 
       <Insurance />
     </Screen>
+  );
+}
+
+/** Scheda compatta di un piano, come quelle dei dispositivi: al tocco apre i dettagli. */
+function PlanTile({ plan, interval }: { plan: PlanDTO; interval: BillingInterval }) {
+  const price = interval === 'month' ? plan.monthlyCents : plan.yearlyCents;
+  const per = interval === 'month' ? 'al mese' : 'all’anno';
+  const n = plan.benefits.length;
+  return (
+    <Card
+      onPress={() => router.push({ pathname: '/piani/[code]', params: { code: plan.code, interval } })}
+      accessibilityLabel={`${plan.name}, ${formatEuro(price)} ${per}, ${n} vantaggi`}
+      accessibilityHint="Apre i dettagli del piano"
+      style={{ width: 176, minHeight: 196, gap: space.s }}
+    >
+      <IconTile size={44}>
+        <IconShield size={24} />
+      </IconTile>
+      <Txt variant="h3" numberOfLines={1}>
+        {plan.name}
+      </Txt>
+      <Txt weight="600" tabular>
+        {formatEuro(price)}{' '}
+        <Txt variant="small" tone="secondary">
+          {per}
+        </Txt>
+      </Txt>
+      <Txt variant="small" tone="secondary" numberOfLines={2} style={{ flex: 1 }}>
+        {plan.tagline}
+      </Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Txt variant="small" tone="gold" weight="600">
+          {n === 1 ? '1 vantaggio' : `${n} vantaggi`}
+        </Txt>
+        <IconChevron color={palette.oro} />
+      </View>
+    </Card>
   );
 }
 

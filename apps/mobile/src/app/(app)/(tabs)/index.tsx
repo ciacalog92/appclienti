@@ -294,7 +294,7 @@ function DateBadge({ iso }: { iso: string }) {
   const d = new Date(iso);
   return (
     <View accessible={false} style={{ width: 56, borderRadius: radius.campo, overflow: 'hidden', backgroundColor: palette.cartaRiga, alignItems: 'center' }}>
-      <View style={{ alignSelf: 'stretch', backgroundColor: palette.siena, paddingVertical: 2, alignItems: 'center' }}>
+      <View style={{ alignSelf: 'stretch', backgroundColor: palette.sienaPieno, paddingVertical: 2, alignItems: 'center' }}>
         <Txt variant="caption" weight="700" style={{ color: '#FFFFFF' }}>
           {MONTHS[d.getMonth()]}
         </Txt>

@@ -1,55 +1,58 @@
 /**
  * Token visivi di Bottega Tech.
  *
- * Linguaggio di un'app iPhone contemporanea in modalità scura: fondo nero,
- * superfici raggruppate grigio antracite, tipografia di sistema (SF su iPhone)
- * e l'oro del marchio come unico colore d'accento. Prezzi, preventivi e
- * documenti stanno su superfici bianche, come un foglio consegnato al banco.
- * I nomi delle chiavi restano quelli storici per non toccare ogni schermata.
+ * Stesso linguaggio del gestionale del negozio: fondo grigio chiaro,
+ * card bianche molto arrotondate, testo quasi nero, blu come unico colore
+ * d'accento e bottoni a capsula. I nomi delle chiavi restano quelli storici
+ * (nero, oro, avorio…) per non toccare ogni schermata: contano i valori.
  */
 
 export const palette = {
   /** Fondo dell'app. */
-  nero: '#000000',
+  nero: '#F5F5F7',
   /** Superfici raggruppate (card, liste, campi). */
-  neroRialzato: '#1C1C1E',
+  neroRialzato: '#FFFFFF',
   /** Superficie dentro una superficie (campi in una card, bottoni grigi). */
-  neroRialzato2: '#2C2C2E',
+  neroRialzato2: '#F0F0F2',
+  /** Superficie premuta. */
+  premuto: '#E6E6EA',
   /** Separatori. */
-  filetto: '#38383A',
-  /** Oro del marchio, usato come tinta: 8,9:1 sul nero. */
-  oro: '#D9AE55',
-  oroPremuto: '#BF9641',
-  /** Oro trasparente per sfondi di etichette e icone. */
-  oroVelo: 'rgba(217,174,85,0.16)',
-  /** Oro scuro per testo su superfici bianche: 5,6:1. */
-  oroBrunito: '#8A6414',
+  filetto: '#D2D2D7',
+  /** Accento (blu del gestionale): 4,7:1 sul bianco. */
+  oro: '#0071E3',
+  oroPremuto: '#0062C4',
+  /** Accento trasparente per sfondi di etichette e icone. */
+  oroVelo: 'rgba(0,113,227,0.10)',
+  /** Accento per testo su superfici bianche: 5,6:1. */
+  oroBrunito: '#0066CC',
+  /** Testo sopra l'accento pieno. */
+  suOro: '#FFFFFF',
   /** Testo principale. */
-  avorio: '#FFFFFF',
-  /** Testo secondario: 7,9:1 sul nero, 6,4:1 sulle card. */
-  avorioSpento: '#AEAEB2',
-  /** Testo terziario: 6,1:1 sul nero, 5:1 sulle card. */
-  avorioTenue: '#8E8E93',
-  /** Superfici chiare per prezzi e documenti. */
+  avorio: '#1D1D1F',
+  /** Testo secondario: 4,9:1 sul fondo, 5,1:1 sulle card. */
+  avorioSpento: '#6E6E73',
+  /** Testo terziario: stessa tinta del secondario, per restare leggibile. */
+  avorioTenue: '#6E6E73',
+  /** Superfici per prezzi e documenti. */
   carta: '#FFFFFF',
-  cartaRiga: '#F2F2F7',
+  cartaRiga: '#F5F5F7',
   cartaFiletto: '#E5E5EA',
   /** Testo sulle superfici chiare. */
-  inchiostro: '#1C1C1E',
-  inchiostroSpento: '#636366',
+  inchiostro: '#1D1D1F',
+  inchiostroSpento: '#6E6E73',
   /** Rosso: solo per "serve una tua azione" ed errori. */
-  siena: '#C5301F',
-  sienaSulNero: '#FF6B5E',
-  sienaVelo: 'rgba(255,107,94,0.16)',
-  verde: '#1E7B46',
-  verdeSulNero: '#4CD471',
-  verdeVelo: 'rgba(76,212,113,0.16)',
+  siena: '#D70015',
+  sienaSulNero: '#D70015',
+  sienaVelo: 'rgba(215,0,21,0.10)',
+  verde: '#0A7D32',
+  verdeSulNero: '#0A7D32',
+  verdeVelo: 'rgba(10,125,50,0.10)',
 } as const;
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 } as const;
 
-/** Raggi: card e liste come le tabelle raggruppate di iOS, etichette a capsula. */
-export const radius = { card: 14, carta: 14, bottone: 14, campo: 10, chip: 999, tessera: 20, insegna: 14 } as const;
+/** Raggi come nel gestionale: card molto arrotondate, bottoni e etichette a capsula. */
+export const radius = { card: 24, carta: 18, bottone: 999, campo: 12, chip: 999, tessera: 24, insegna: 18 } as const;
 
 /** Il carattere è quello di sistema (SF Pro su iPhone, Roboto su Android). */
 export const fonts = {} as const;

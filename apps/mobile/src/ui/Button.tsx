@@ -15,14 +15,14 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 }
 
 const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'gold' | 'alert' | 'primary' }> = {
-  /** Bottone pieno d'oro: l'azione principale della schermata. */
+  /** Bottone pieno nel colore d'accento: l'azione principale della schermata. */
   primary: { bg: palette.oro, bgPressed: palette.oroPremuto, text: 'onGold' },
-  /** Bottone grigio con testo d'oro, come i bottoni "tinted" di iOS. */
-  secondary: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'gold' },
-  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato, text: 'gold' },
-  danger: { bg: palette.neroRialzato2, bgPressed: '#3A3A3C', text: 'alert' },
+  /** Bottone grigio con testo nel colore d'accento. */
+  secondary: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'gold' },
+  quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },
+  danger: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'alert' },
   /** Bottone scuro sopra le superfici chiare. */
-  ink: { bg: palette.inchiostro, bgPressed: '#3A3A3C', text: 'primary' },
+  ink: { bg: palette.inchiostro, bgPressed: '#3A3A3C', text: 'onGold' },
 };
 
 export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, ...rest }: ButtonProps) {
@@ -52,7 +52,7 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.nero : palette.oro} /> : null}
+        {busy ? <ActivityIndicator color={variant === 'primary' || variant === 'ink' ? palette.suOro : palette.oro} /> : null}
         <Txt variant="body" tone={s.text} weight="600" align="center">
           {label}
         </Txt>

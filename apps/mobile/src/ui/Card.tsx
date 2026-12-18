@@ -2,9 +2,12 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, View, type ViewProps } from 'react-native';
 import { palette, radius, space } from '../theme/tokens';
 
-/** Superficie raggruppata, come le celle di una tabella iOS. */
+/** Ombra leggera delle card, come nel gestionale. */
+const shadow = { boxShadow: '0 2px 12px rgba(0,0,0,0.04)' } as const;
+
+/** Superficie raggruppata, come le card del gestionale. */
 export function Card({ children, style, padded = true, onPress, accessibilityLabel, accessibilityHint, ...rest }: ViewProps & { padded?: boolean; onPress?: () => void; accessibilityHint?: string }) {
-  const base = { backgroundColor: palette.neroRialzato, borderRadius: radius.card, padding: padded ? space.l : 0, overflow: 'hidden' as const };
+  const base = { backgroundColor: palette.neroRialzato, borderRadius: radius.card, padding: padded ? space.l + 2 : 0, overflow: 'hidden' as const, ...shadow };
   if (onPress)
     return (
       <Pressable
@@ -32,7 +35,7 @@ export function Group({ children, footer }: { children: ReactNode; footer?: Reac
   const items = Children.toArray(children).filter(isValidElement);
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden', ...shadow }}>
         {items.map((child, i) => (
           <Fragment key={child.key ?? i}>
             {child}

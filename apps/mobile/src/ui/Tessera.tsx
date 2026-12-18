@@ -6,24 +6,24 @@ import { Monogram } from './Cornice';
 import { Txt } from './Txt';
 
 /**
- * La tessera del dispositivo: una carta scura con riflesso d'oro, come una
+ * La tessera del dispositivo: una carta chiara con un velo d'accento, come una
  * carta nel Wallet. È l'elemento distintivo dell'app.
  */
 export function Tessera({ device }: { device: DeviceDTO }) {
   const activeWarranty = device.warranties.find((w) => w.active);
   const details = [device.capacityGb ? `${device.capacityGb} GB` : null, device.color].filter(Boolean).join(', ');
   return (
-    <View style={{ borderRadius: radius.tessera, overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(217,174,85,0.35)' }}>
+    <View style={{ borderRadius: radius.tessera, overflow: 'hidden', borderWidth: 0.5, borderColor: palette.filetto }}>
       <Svg accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id="tessera" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#3A2F1C" />
-            <Stop offset="0.45" stopColor="#1E1A14" />
-            <Stop offset="1" stopColor="#0E0D0B" />
+            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset="0.55" stopColor="#FFFFFF" />
+            <Stop offset="1" stopColor="#EEF4FD" />
           </LinearGradient>
           <LinearGradient id="riflesso" x1="0" y1="0" x2="0.6" y2="1">
-            <Stop offset="0" stopColor="#D9AE55" stopOpacity="0.22" />
-            <Stop offset="0.5" stopColor="#D9AE55" stopOpacity="0" />
+            <Stop offset="0" stopColor="#0071E3" stopOpacity="0.06" />
+            <Stop offset="0.5" stopColor="#0071E3" stopOpacity="0" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#tessera)" />

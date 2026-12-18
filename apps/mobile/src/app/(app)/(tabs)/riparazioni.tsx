@@ -13,7 +13,7 @@ export default function Riparazioni() {
   const loading = repairs.isPending || bookings.isPending;
 
   return (
-    <Screen edges={['top']} title="Riparazioni" onRefresh={() => Promise.all([repairs.refetch(), bookings.refetch()])} refreshing={repairs.isRefetching || bookings.isRefetching}>
+    <Screen title="Riparazioni" onRefresh={() => Promise.all([repairs.refetch(), bookings.refetch()])} refreshing={repairs.isRefetching || bookings.isRefetching}>
       {features.linkRepairByCode ? (
         <Button label="Collega una riparazione" onPress={() => router.push('/collega')} hint="Inserisci il codice stampato sulla ricevuta del negozio" />
       ) : null}

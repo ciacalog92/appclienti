@@ -150,7 +150,7 @@ export function IconPlus({ size = 24, color = palette.oro }: IconProps) {
   );
 }
 
-export function IconChevron({ size = 14, color = '#5A5A5F' }: IconProps) {
+export function IconChevron({ size = 14, color = '#A1A1A6' }: IconProps) {
   return (
     <Svg {...base(size)}>
       <Path d="M9 4.5 16.5 12 9 19.5" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
@@ -199,4 +199,22 @@ export function IconForCategory({ category, size = 24, color = palette.oro }: Ic
   if (category === 'ipad') return <IconTablet size={size} color={color} />;
   if (category === 'watch') return <IconWatch size={size} color={color} />;
   return <IconDevice size={size} color={color} />;
+}
+
+/** Tre linee: apre il menu. */
+export function IconMenu({ size = 24, color = palette.avorio }: IconProps) {
+  return (
+    <Svg {...base(size)}>
+      <Path d="M4 7h16M4 12h16M4 17h16" {...line(color)} />
+    </Svg>
+  );
+}
+
+/** Croce: chiude un pannello. */
+export function IconClose({ size = 24, color = palette.avorio }: IconProps) {
+  return (
+    <Svg {...base(size)}>
+      <Path d="M6 6l12 12M18 6 6 18" {...line(color)} />
+    </Svg>
+  );
 }

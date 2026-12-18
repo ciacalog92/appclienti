@@ -6,7 +6,7 @@ import { Button, Empty, ErrorNote, Group, IconForCategory, IconTile, ListRow, Lo
 export default function Dispositivi() {
   const q = useDevices();
   return (
-    <Screen edges={['top']} title="Dispositivi" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
+    <Screen title="Dispositivi" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       {q.isPending ? <Loading /> : null}
       {q.error ? <ErrorNote error={q.error} onRetry={() => q.refetch()} /> : null}
       {q.data && !q.data.length ? (

@@ -178,9 +178,9 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: '#39393D', true: palette.oro }}
-        thumbColor={palette.avorio}
-        ios_backgroundColor="#39393D"
+        trackColor={{ false: '#E9E9EB', true: palette.oro }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor="#E9E9EB"
       />
     </View>
   );

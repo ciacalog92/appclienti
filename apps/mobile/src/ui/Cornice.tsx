@@ -7,12 +7,12 @@ import { Txt } from './Txt';
 /** Compatibilità: la vecchia cornice è ora una card. */
 export const Cornice = Card;
 
-/** Monogramma del negozio: B d'oro su nero, angoli arrotondati come l'icona dell'app. */
+/** Monogramma del negozio: B nel colore d'accento su bianco, angoli arrotondati come l'icona dell'app. */
 export function Monogram({ size = 44 }: { size?: number }) {
   return (
     <View
       accessible={false}
-      style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: '#111111', borderWidth: 0.5, borderColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: '#FFFFFF', borderWidth: 0.5, borderColor: palette.filetto, alignItems: 'center', justifyContent: 'center' }}
     >
       <Svg width={size * 0.5} height={size * 0.56} viewBox="0 0 20 24">
         <Path

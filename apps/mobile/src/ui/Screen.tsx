@@ -6,7 +6,7 @@ import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 
 /**
- * Contenitore di ogni schermata: fondo nero, margini come iOS (16 pt),
+ * Contenitore di ogni schermata: fondo chiaro, margini come iOS (16 pt),
  * titolo grande facoltativo, aggiornamento a trascinamento, avviso DEMO.
  */
 export function Screen({
@@ -63,7 +63,7 @@ export function Screen({
         <View style={{ flex: 1 }}>{children}</View>
       )}
       {footer ? (
-        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: 'rgba(18,18,18,0.96)' }}>
+        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: 'rgba(255,255,255,0.94)' }}>
           {footer}
         </View>
       ) : null}

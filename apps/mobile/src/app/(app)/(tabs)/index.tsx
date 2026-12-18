@@ -41,7 +41,6 @@ export default function Home() {
 
   return (
     <Screen
-      edges={['top']}
       title={h ? `Ciao, ${h.firstName}` : 'Ciao'}
       headerRight={<Bell count={unread.data?.count ?? 0} />}
       onRefresh={() => Promise.all([home.refetch(), unread.refetch()])}
@@ -298,12 +297,12 @@ function Bell({ count }: { count: number }) {
             borderRadius: 10,
             borderWidth: 2,
             borderColor: palette.nero,
-            backgroundColor: '#FF3B30',
+            backgroundColor: palette.siena,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Txt variant="caption" weight="700" maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 13 }}>
+          <Txt variant="caption" weight="700" maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 13, color: '#FFFFFF' }}>
             {count > 99 ? '99+' : String(count)}
           </Txt>
         </View>

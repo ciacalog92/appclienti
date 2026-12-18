@@ -81,7 +81,7 @@ export default function Profilo() {
     ));
 
   return (
-    <Screen edges={['top']} title="Profilo">
+    <Screen title="Profilo">
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.l }}>
         <View
           accessible={false}

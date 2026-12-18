@@ -55,7 +55,9 @@
     ],
     "extra": {
       "apiUrl": "http://localhost:4000",
-      "googleClientIds": {},
+      "googleClientIds": {
+        "web": "572196615547-bb12nhc3h3hm6fsipastaboevj96orcs.apps.googleusercontent.com"
+      },
       "eas": {}
     }
   }

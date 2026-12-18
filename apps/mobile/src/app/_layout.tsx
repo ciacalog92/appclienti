@@ -46,7 +46,7 @@ function Root() {
   const signedIn = status === 'signedIn';
   return (
     <ThemeProvider senior={senior}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <PushBridge enabled={signedIn} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.nero } }}>
         <Stack.Protected guard={signedIn} redirectTo={{ name: '(auth)' }}>

@@ -10,7 +10,7 @@ export default function Assistenza() {
   const meta = useMeta();
   const f = useFeatures();
   return (
-    <Screen title="Assistenza" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
+    <Screen tabRoot title="Assistenza" onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
       {f.aiDiagnosis ? (
       <Card onPress={() => router.push(routes.diagnosis())} accessibilityHint="Apre la diagnosi guidata" style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
         <IconTile size={40}>

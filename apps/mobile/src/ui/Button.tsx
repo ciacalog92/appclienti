@@ -16,7 +16,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 
 const styles: Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'gold' | 'alert' | 'primary' }> = {
   /** Bottone pieno nel colore d'accento: l'azione principale della schermata. */
-  primary: { bg: palette.oro, bgPressed: palette.oroPremuto, text: 'onGold' },
+  primary: { bg: palette.oroPieno, bgPressed: palette.oroPremuto, text: 'onGold' },
   /** Bottone grigio con testo nel colore d'accento. */
   secondary: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'gold' },
   quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },

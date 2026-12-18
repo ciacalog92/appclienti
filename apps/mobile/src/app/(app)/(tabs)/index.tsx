@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ComponentType } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { REPAIR_PROGRESS, formatDate, formatDateTime, formatTime, routes } from '@bottega/shared';
-import { useFeatures, useHome, useUnreadCount } from '../../../lib/data';
+import { useDevices, useFeatures, useHome, useUnreadCount } from '../../../lib/data';
 import { takePendingLink } from '../../../lib/pendingLink';
 import { pushPermissionStatus, setupPush } from '../../../lib/push';
-import { useTheme } from '../../../theme/ThemeProvider';
 import { palette, radius, space } from '../../../theme/tokens';
 import {
   Button,
@@ -15,6 +14,8 @@ import {
   IconCalendar,
   IconChat,
   IconChevron,
+  IconForCategory,
+  IconPlus,
   IconDocument,
   IconShield,
   IconSpark,
@@ -26,7 +27,6 @@ import {
   Screen,
   Section,
   Slip,
-  Tessera,
   Txt,
 } from '../../../ui';
 
@@ -41,8 +41,8 @@ export default function Home() {
 
   return (
     <Screen
+      tabRoot
       title={h ? `Ciao, ${h.firstName}` : 'Ciao'}
-      headerRight={<Bell count={unread.data?.count ?? 0} />}
       onRefresh={() => Promise.all([home.refetch(), unread.refetch()])}
       refreshing={home.isRefetching}
     >
@@ -55,30 +55,9 @@ export default function Home() {
 
           {h.activeRepair ? <ActiveRepair repair={h.activeRepair} /> : null}
 
-          <QuickActions />
+          <MyDevices />
 
-          {h.primaryDevice ? (
-            <Section
-              title="Il tuo dispositivo"
-              action={h.deviceCount > 1 ? <Button label={`Tutti (${h.deviceCount})`} variant="quiet" full={false} onPress={() => router.push(routes.devices())} /> : undefined}
-            >
-              <Pressable
-                onPress={() => router.push(routes.device(h.primaryDevice!.id))}
-                accessibilityRole="button"
-                accessibilityHint="Apre il passaporto del dispositivo"
-                style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
-              >
-                <Tessera device={h.primaryDevice} />
-              </Pressable>
-            </Section>
-          ) : (
-            <Section title="Il tuo dispositivo">
-              <Card style={{ gap: space.m }}>
-                <Txt tone="secondary">Aggiungi il tuo iPhone, iPad o Mac per tenere insieme garanzie, batteria e riparazioni.</Txt>
-                <Button label="Aggiungi un dispositivo" variant="secondary" onPress={() => router.push('/dispositivi/nuovo')} />
-              </Card>
-            </Section>
-          )}
+          <QuickActions />
 
           {h.nextBooking ? (
             <Section title="Prossimo appuntamento">
@@ -202,6 +181,55 @@ function ActiveRepair({ repair }: { repair: Repair }) {
   );
 }
 
+/** I dispositivi in fila orizzontale, come schede da sfogliare. */
+function MyDevices() {
+  const devices = useDevices();
+  const list = devices.data ?? [];
+  return (
+    <View style={{ gap: space.m }}>
+      <Pressable
+        onPress={() => router.push(routes.devices())}
+        accessibilityRole="button"
+        accessibilityLabel="I miei dispositivi, vedi tutti"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, alignSelf: 'flex-start', minHeight: 44 }}
+      >
+        <Txt variant="h1">I miei dispositivi</Txt>
+        <IconChevron size={18} color={palette.avorioTenue} />
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>
+        {list.map((d) => (
+          <Card
+            key={d.id}
+            onPress={() => router.push(routes.device(d.id))}
+            accessibilityLabel={`${d.nickname ?? d.model}, ${d.model}`}
+            style={{ width: 168, minHeight: 184, alignItems: 'center', justifyContent: 'center', gap: space.s, paddingVertical: space.xl }}
+          >
+            <IconForCategory category={d.category} size={64} color={palette.avorio} />
+            <Txt variant="h3" weight="600" align="center" numberOfLines={1} style={{ alignSelf: 'stretch', marginTop: space.s }}>
+              {d.nickname ?? d.model}
+            </Txt>
+            <Txt variant="small" tone="secondary" align="center" numberOfLines={2}>
+              {d.nickname ? d.model : d.categoryLabel}
+            </Txt>
+          </Card>
+        ))}
+        <Card
+          onPress={() => router.push('/dispositivi/nuovo')}
+          accessibilityLabel="Aggiungi un dispositivo"
+          style={{ width: 168, minHeight: 184, alignItems: 'center', justifyContent: 'center', gap: space.m }}
+        >
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: palette.neroRialzato2, alignItems: 'center', justifyContent: 'center' }}>
+            <IconPlus size={28} />
+          </View>
+          <Txt variant="body" weight="600" align="center">
+            Aggiungi un dispositivo
+          </Txt>
+        </Card>
+      </ScrollView>
+    </View>
+  );
+}
+
 function QuickActions() {
   const f = useFeatures();
   const all: ({ label: string; Icon: ComponentType<{ size?: number; color?: string }>; to: string } | false)[] = [
@@ -214,13 +242,21 @@ function QuickActions() {
   ];
   const items = all.filter((x): x is Exclude<typeof x, false> => !!x);
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s + 2 }}>
+    <View style={{ gap: space.m }}>
+      <Txt variant="h1" accessibilityRole="header">
+        Strumenti
+      </Txt>
       {items.map(({ label, Icon, to }) => (
-        <Card key={label} onPress={() => router.push(to)} accessibilityLabel={label} style={{ flexBasis: '47%', flexGrow: 1, gap: space.m, paddingVertical: space.m + 2 }}>
-          <IconTile size={34}>
-            <Icon size={20} />
+        <Card
+          key={label}
+          onPress={() => router.push(to)}
+          accessibilityLabel={label}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.l, minHeight: 76, paddingVertical: space.m }}
+        >
+          <IconTile size={44}>
+            <Icon size={24} />
           </IconTile>
-          <Txt variant="small" weight="600">
+          <Txt variant="h3" weight="600" style={{ flex: 1 }}>
             {label}
           </Txt>
         </Card>
@@ -273,43 +309,6 @@ function DateBadge({ iso }: { iso: string }) {
   );
 }
 
-function Bell({ count }: { count: number }) {
-  const t = useTheme();
-  const size = 40 * t.scale;
-  return (
-    <Pressable
-      onPress={() => router.push(routes.notifications())}
-      accessibilityRole="button"
-      accessibilityLabel={count ? `Notifiche, ${count} da leggere` : 'Notifiche'}
-      hitSlop={8}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, marginBottom: 4, backgroundColor: pressed ? palette.neroRialzato2 : palette.neroRialzato, alignItems: 'center', justifyContent: 'center' })}
-    >
-      <IconBell size={22 * t.scale} />
-      {count ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: -3,
-            right: -3,
-            minWidth: 19,
-            height: 19,
-            paddingHorizontal: 5,
-            borderRadius: 10,
-            borderWidth: 2,
-            borderColor: palette.nero,
-            backgroundColor: palette.siena,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Txt variant="caption" weight="700" maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 13, color: '#FFFFFF' }}>
-            {count > 99 ? '99+' : String(count)}
-          </Txt>
-        </View>
-      ) : null}
-    </Pressable>
-  );
-}
 
 /** Chiede il permesso delle notifiche solo dopo aver spiegato a cosa servono. */
 function PushInvite() {

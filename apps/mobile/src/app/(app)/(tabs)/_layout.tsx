@@ -20,7 +20,6 @@ import {
   IconShield,
   IconSpark,
   IconWrench,
-  Monogram,
   Txt,
 } from '../../../ui';
 
@@ -40,9 +39,14 @@ interface BarProps {
   navigateToTab: (routeKey: string) => void;
 }
 
+/** Le quattro schede della barra flottante in basso (Profilo sta nel menu). */
+const BAR = SECTIONS.filter((s) => s.name !== 'profilo');
+
+const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } as object) : null;
+
 /**
- * Barra in alto con il menu "hamburger", al posto delle schede in basso.
- * Il menu elenca le sezioni principali e le scorciatoie più usate.
+ * Barra a pillola flottante in basso con le schede principali, più un pulsante
+ * tondo in alto a destra che apre il menu con Profilo e le scorciatoie.
  */
 function MenuBar({ state, navigateToTab }: BarProps) {
   const t = useTheme();
@@ -73,45 +77,86 @@ function MenuBar({ state, navigateToTab }: BarProps) {
   const row = t.minTouch + 2;
 
   return (
-    <View
-      style={{
-        paddingTop: insets.top,
-        backgroundColor: 'rgba(245,245,247,0.94)',
-        borderBottomWidth: 0.5,
-        borderBottomColor: palette.filetto,
-        ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' } as object) : null),
-      }}
-    >
-      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.m }}>
-        <Pressable
-          onPress={() => navigate('index')}
-          accessibilityRole="button"
-          accessibilityLabel="Bottega Tech, vai alla Home"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}
-        >
-          <Monogram size={30} />
-          <Txt variant="lead" weight="600">
-            Bottega Tech
-          </Txt>
-        </Pressable>
-        <Pressable
-          onPress={() => setOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={count ? `Apri il menu, ${count} notifiche da leggere` : 'Apri il menu'}
-          hitSlop={6}
-          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? palette.premuto : 'transparent' })}
-        >
-          <IconMenu size={26} />
-          {count ? <View style={{ position: 'absolute', top: 9, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: palette.siena }} /> : null}
-        </Pressable>
+    <>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={count ? `Apri il menu, ${count} notifiche da leggere` : 'Apri il menu'}
+        hitSlop={6}
+        style={({ pressed }) => ({
+          position: 'absolute',
+          top: insets.top + 10,
+          right: space.l,
+          zIndex: 10,
+          width: 48,
+          height: 48,
+          borderRadius: 24,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: pressed ? palette.premuto : 'rgba(44,44,46,0.9)',
+          ...blur,
+        })}
+      >
+        <IconMenu size={24} />
+        {count ? <View style={{ position: 'absolute', top: 10, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: palette.neroRialzato2 }} /> : null}
+      </Pressable>
+
+      <View
+        accessibilityRole="tablist"
+        style={{
+          position: 'absolute',
+          left: space.l,
+          right: space.l,
+          bottom: insets.bottom + 12,
+          zIndex: 10,
+          alignSelf: 'center',
+          maxWidth: 520,
+          marginHorizontal: 'auto',
+          flexDirection: 'row',
+          padding: 6,
+          gap: 4,
+          borderRadius: 999,
+          backgroundColor: 'rgba(28,28,30,0.92)',
+          borderWidth: 0.5,
+          borderColor: palette.filetto,
+          boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+          ...blur,
+        }}
+      >
+        {BAR.map(({ name, title, Icon }) => {
+          const on = name === current;
+          return (
+            <Pressable
+              key={name}
+              onPress={() => navigate(name)}
+              accessibilityRole="tab"
+              accessibilityLabel={title}
+              accessibilityState={{ selected: on }}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 54,
+                borderRadius: 999,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+                backgroundColor: on ? palette.neroRialzato2 : pressed ? palette.neroRialzato : 'transparent',
+              })}
+            >
+              <Icon size={24} color={on ? palette.oro : palette.avorio} />
+              <Txt variant="caption" weight="600" numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, color: on ? palette.oro : palette.avorio }}>
+                {title}
+              </Txt>
+            </Pressable>
+          );
+        })}
       </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Chiudi il menu" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' }} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Chiudi il menu" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} />
           <View
             accessibilityViewIsModal
-            style={{ width: Math.min(340, Math.max(280, t.scale * 300)), maxWidth: '86%', backgroundColor: palette.nero, paddingTop: insets.top, paddingBottom: insets.bottom, boxShadow: '0 0 24px rgba(0,0,0,0.12)' }}
+            style={{ width: Math.min(340, Math.max(280, t.scale * 300)), maxWidth: '86%', backgroundColor: palette.nero, paddingTop: insets.top, paddingBottom: insets.bottom, boxShadow: '0 0 30px rgba(0,0,0,0.6)' }}
           >
             <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.l }}>
               <Txt variant="h2">Menu</Txt>
@@ -144,7 +189,7 @@ function MenuBar({ state, navigateToTab }: BarProps) {
                         paddingHorizontal: space.l,
                         backgroundColor: pressed ? palette.neroRialzato2 : on ? palette.oroVelo : 'transparent',
                         borderTopWidth: i ? 0.5 : 0,
-                        borderTopColor: palette.cartaFiletto,
+                        borderTopColor: palette.filetto,
                       })}
                     >
                       <Icon size={22} color={on ? palette.oro : palette.avorioSpento} />
@@ -174,7 +219,7 @@ function MenuBar({ state, navigateToTab }: BarProps) {
                         paddingHorizontal: space.l,
                         backgroundColor: pressed ? palette.neroRialzato2 : 'transparent',
                         borderTopWidth: i ? 0.5 : 0,
-                        borderTopColor: palette.cartaFiletto,
+                        borderTopColor: palette.filetto,
                       })}
                     >
                       <Icon size={22} />
@@ -190,7 +235,7 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
@@ -198,7 +243,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
-      screenOptions={{ headerShown: false, tabBarPosition: 'top', sceneStyle: { backgroundColor: palette.nero } }}
+      screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
     >
       {SECTIONS.map(({ name, title }) => (
         <Tabs.Screen key={name} name={name} options={{ title }} />

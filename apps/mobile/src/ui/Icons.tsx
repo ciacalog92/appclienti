@@ -150,7 +150,7 @@ export function IconPlus({ size = 24, color = palette.oro }: IconProps) {
   );
 }
 
-export function IconChevron({ size = 14, color = '#A1A1A6' }: IconProps) {
+export function IconChevron({ size = 14, color = '#8E8E93' }: IconProps) {
   return (
     <Svg {...base(size)}>
       <Path d="M9 4.5 16.5 12 9 19.5" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />

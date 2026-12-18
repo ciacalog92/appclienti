@@ -2,8 +2,8 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, View, type ViewProps } from 'react-native';
 import { palette, radius, space } from '../theme/tokens';
 
-/** Ombra leggera delle card, come nel gestionale. */
-const shadow = { boxShadow: '0 2px 12px rgba(0,0,0,0.04)' } as const;
+/** Nessuna ombra sul fondo scuro: le card si staccano per colore. */
+const shadow = {} as const;
 
 /** Superficie raggruppata, come le card del gestionale. */
 export function Card({ children, style, padded = true, onPress, accessibilityLabel, accessibilityHint, ...rest }: ViewProps & { padded?: boolean; onPress?: () => void; accessibilityHint?: string }) {

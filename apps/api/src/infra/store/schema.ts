@@ -41,6 +41,30 @@ import {
  * - Un test verifica che la migrazione SQL contenga le stesse colonne.
  */
 
+export const AGENT_CHANNELS = ['whatsapp', 'web'] as const;
+export type AgentChannel = (typeof AGENT_CHANNELS)[number];
+/** Consensi separati: servizio, marketing, media per la diagnosi. */
+export const AGENT_CONSENT_KINDS = ['service', 'marketing', 'media_diagnosis'] as const;
+export type AgentConsentKind = (typeof AGENT_CONSENT_KINDS)[number];
+/** bot = risponde l'agente; paused = agente fermo; human = presa in carico da una persona. */
+export const AGENT_CONVERSATION_STATUSES = ['bot', 'paused', 'human', 'closed'] as const;
+export type AgentConversationStatus = (typeof AGENT_CONVERSATION_STATUSES)[number];
+
+/** Stato di lavoro della conversazione (nessun dato sensibile). */
+export interface AgentState {
+  device?: { category: 'iphone' | 'ipad' | 'mac'; model: string } | null;
+  problem?: string | null;
+  /** Prezzi (centesimi) e durate (minuti) usciti dagli strumenti: gli unici citabili. */
+  knownPricesCents?: number[];
+  knownMinutes?: number[];
+  pendingBooking?: { slotId: string; startsAt: string; deviceModel: string; problem: string; sku: string | null; name: string } | null;
+  discountAsks?: number;
+  consentAskedAt?: string | null;
+  mediaConsentAskedAt?: string | null;
+  rateNoticeAt?: string | null;
+  ticket?: { kind: string; summary: string; at: string } | null;
+}
+
 export type ColType = 'uuid' | 'text' | 'int' | 'bool' | 'timestamp' | 'date' | 'json';
 
 export interface Col<T, N extends boolean> {
@@ -574,10 +598,154 @@ export const SCHEMA = {
     note: n(c.text()),
     created_at: c.timestamp(),
   }),
+  /* ---------------- Agente clienti WhatsApp + chat sito (migrazione 0003) ---------------- */
+  agent_contacts: table(
+    {
+      id: c.uuid(),
+      channel: c.oneOf(AGENT_CHANNELS),
+      /** HMAC del telefono (WhatsApp) o del token di sessione (chat sito): mai il dato in chiaro. */
+      external_hash: c.text(),
+      phone_enc: n(c.text()),
+      display_name: n(c.text()),
+      demo: c.bool(),
+      erased_at: n(c.timestamp()),
+      created_at: c.timestamp(),
+      updated_at: c.timestamp(),
+    },
+    [['channel', 'external_hash']],
+  ),
+  agent_consents: table({
+    id: c.uuid(),
+    contact_id: c.uuid(),
+    kind: c.oneOf(AGENT_CONSENT_KINDS),
+    granted: c.bool(),
+    text_version: c.text(),
+    source: c.oneOf(['whatsapp', 'web', 'console'] as const),
+    created_at: c.timestamp(),
+  }),
+  agent_conversations: table({
+    id: c.uuid(),
+    contact_id: c.uuid(),
+    channel: c.oneOf(AGENT_CHANNELS),
+    status: c.oneOf(AGENT_CONVERSATION_STATUSES),
+    assigned_to: n(c.text()),
+    handoff_reason: n(c.text()),
+    last_inbound_at: n(c.timestamp()),
+    code_attempts: c.int(),
+    code_attempts_day: n(c.text()),
+    state: c.json<AgentState>(),
+    demo: c.bool(),
+    version: c.int(),
+    created_at: c.timestamp(),
+    updated_at: c.timestamp(),
+  }),
+  agent_messages: table({
+    id: c.uuid(),
+    conversation_id: c.uuid(),
+    direction: c.oneOf(['in', 'out', 'internal'] as const),
+    author: c.oneOf(['customer', 'agent', 'staff', 'system'] as const),
+    kind: c.oneOf(['text', 'interactive', 'template', 'media', 'note'] as const),
+    /** Testo già ripulito da carte, IMEI, seriali, codici e password. */
+    text: c.text(),
+    flags: c.json<string[]>(),
+    model: n(c.text()),
+    input_tokens: n(c.int()),
+    output_tokens: n(c.int()),
+    cost_micros: n(c.int()),
+    latency_ms: n(c.int()),
+    created_at: c.timestamp(),
+  }),
+  agent_inbound_events: table(
+    {
+      id: c.uuid(),
+      source: c.oneOf(AGENT_CHANNELS),
+      idempotency_key: c.text(),
+      payload_enc: c.text(),
+      status: c.oneOf(['new', 'processing', 'done', 'failed'] as const),
+      attempts: c.int(),
+      next_attempt_at: c.timestamp(),
+      last_error: n(c.text()),
+      created_at: c.timestamp(),
+      updated_at: c.timestamp(),
+    },
+    [['idempotency_key']],
+  ),
+  agent_outbox: table({
+    id: c.uuid(),
+    conversation_id: c.uuid(),
+    kind: c.oneOf(['text', 'interactive', 'template'] as const),
+    /** Testo da inviare, cifrato (può contenere il codice di prenotazione per il cliente). */
+    body_enc: c.text(),
+    buttons: c.json<{ id: string; title: string }[]>(),
+    template_name: n(c.text()),
+    template_params: c.json<string[]>(),
+    status: c.oneOf(['draft', 'pending', 'sent', 'simulated', 'blocked', 'failed', 'discarded'] as const),
+    block_reason: n(c.text()),
+    attempts: c.int(),
+    next_attempt_at: c.timestamp(),
+    provider_message_id: n(c.text()),
+    delivery: n(c.text()),
+    approved_by: n(c.text()),
+    created_at: c.timestamp(),
+    updated_at: c.timestamp(),
+  }),
+  agent_media: table({
+    id: c.uuid(),
+    conversation_id: c.uuid(),
+    file_key: c.text(),
+    mime: c.text(),
+    size_bytes: c.int(),
+    expires_at: c.timestamp(),
+    deleted_at: n(c.timestamp()),
+    created_at: c.timestamp(),
+  }),
+  agent_tool_calls: table({
+    id: c.uuid(),
+    conversation_id: c.uuid(),
+    tool: c.text(),
+    input: c.json<Record<string, unknown>>(),
+    outcome: c.oneOf(['ok', 'denied', 'error'] as const),
+    summary: c.text(),
+    duration_ms: c.int(),
+    created_at: c.timestamp(),
+  }),
+  agent_bookings: table({
+    id: c.uuid(),
+    conversation_id: c.uuid(),
+    contact_id: c.uuid(),
+    code_hash: c.text(),
+    gestionale_ref: c.text(),
+    slot_id: c.text(),
+    starts_at: c.timestamp(),
+    ends_at: c.timestamp(),
+    device_model: c.text(),
+    problem: c.oneOf(PROBLEM_CATEGORIES),
+    sku: n(c.text()),
+    part_reserved: c.bool(),
+    status: c.oneOf(['confirmed', 'cancelled'] as const),
+    cancel_reason: n(c.text()),
+    reminder_sent_at: n(c.timestamp()),
+    demo: c.bool(),
+    created_at: c.timestamp(),
+    updated_at: c.timestamp(),
+  }),
 };
 
 /** Tabelle introdotte dalla Fase 2: finiscono in `0002_fase2.sql`, non nella migrazione iniziale. */
 export const PHASE_2_TABLES: readonly string[] = ['diagnosis_sessions', 'org_invites', 'approval_requests'];
+
+/** Tabelle dell'agente clienti: finiscono in `0003_agente.sql`. */
+export const AGENT_TABLES: readonly string[] = [
+  'agent_contacts',
+  'agent_consents',
+  'agent_conversations',
+  'agent_messages',
+  'agent_inbound_events',
+  'agent_outbox',
+  'agent_media',
+  'agent_tool_calls',
+  'agent_bookings',
+];
 
 type ColValue<C> = C extends Col<infer T, infer N> ? (N extends true ? T | null : T) : never;
 type RowOf<D> = D extends TableDef<infer C> ? { [K in keyof C]: ColValue<C[K]> } : never;
@@ -616,5 +784,12 @@ export type OutboxRow = Row<'outbox'>;
 export type DiagnosisRow = Row<'diagnosis_sessions'>;
 export type OrgInviteRow = Row<'org_invites'>;
 export type ApprovalRow = Row<'approval_requests'>;
+
+export type AgentContactRow = Row<'agent_contacts'>;
+export type AgentConversationRow = Row<'agent_conversations'>;
+export type AgentMessageRow = Row<'agent_messages'>;
+export type AgentInboundRow = Row<'agent_inbound_events'>;
+export type AgentOutboxRow = Row<'agent_outbox'>;
+export type AgentBookingRow = Row<'agent_bookings'>;
 
 export const TABLE_NAMES = Object.keys(SCHEMA) as TableName[];

@@ -69,6 +69,13 @@ export const FOREIGN_KEYS: ForeignKey[] = [
     ['requested_by_user_id', 'users', 'restrict'],
     ['decided_by_user_id', 'users', 'set null'],
   ),
+  ...fk('agent_consents', ['contact_id', 'agent_contacts', 'cascade']),
+  ...fk('agent_conversations', ['contact_id', 'agent_contacts', 'restrict']),
+  ...fk('agent_messages', ['conversation_id', 'agent_conversations', 'cascade']),
+  ...fk('agent_outbox', ['conversation_id', 'agent_conversations', 'cascade']),
+  ...fk('agent_media', ['conversation_id', 'agent_conversations', 'cascade']),
+  ...fk('agent_tool_calls', ['conversation_id', 'agent_conversations', 'cascade']),
+  ...fk('agent_bookings', ['conversation_id', 'agent_conversations', 'restrict'], ['contact_id', 'agent_contacts', 'restrict']),
 ];
 
 /** Indici di ricerca (quelli unici sono in `SCHEMA`). */
@@ -111,4 +118,14 @@ export const INDEXES: [TableName, string[]][] = [
   ['audit_log', ['at']],
   ['audit_log', ['entity', 'entity_id']],
   ['outbox', ['status', 'created_at']],
+  ['agent_consents', ['contact_id', 'kind', 'created_at']],
+  ['agent_conversations', ['contact_id', 'status']],
+  ['agent_conversations', ['status', 'updated_at']],
+  ['agent_messages', ['conversation_id', 'created_at']],
+  ['agent_inbound_events', ['status', 'next_attempt_at']],
+  ['agent_outbox', ['status', 'next_attempt_at']],
+  ['agent_outbox', ['conversation_id']],
+  ['agent_media', ['expires_at']],
+  ['agent_tool_calls', ['conversation_id', 'created_at']],
+  ['agent_bookings', ['status', 'starts_at']],
 ];

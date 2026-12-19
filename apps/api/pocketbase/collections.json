@@ -5083,5 +5083,1471 @@
       "CREATE INDEX `idx_bt_approval_requests_org_id_status` ON `bt_approval_requests` (`org_id`, `status`)",
       "CREATE INDEX `idx_bt_approval_requests_quote_id` ON `bt_approval_requests` (`quote_id`)"
     ]
+  },
+  {
+    "id": "pbc_bt_agent_contacts",
+    "name": "bt_agent_contacts",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_contacts_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_contacts_channel",
+        "name": "channel",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "whatsapp",
+          "web"
+        ]
+      },
+      {
+        "id": "f_agent_contacts_external_hash",
+        "name": "external_hash",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_contacts_phone_enc",
+        "name": "phone_enc",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_contacts_display_name",
+        "name": "display_name",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_contacts_demo",
+        "name": "demo",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_agent_contacts_erased_at",
+        "name": "erased_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_contacts_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_contacts_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_bt_agent_contacts_channel_external_hash` ON `bt_agent_contacts` (`channel`, `external_hash`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_consents",
+    "name": "bt_agent_consents",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_consents_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_consents_contact_id",
+        "name": "contact_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_contacts",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_consents_kind",
+        "name": "kind",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "service",
+          "marketing",
+          "media_diagnosis"
+        ]
+      },
+      {
+        "id": "f_agent_consents_granted",
+        "name": "granted",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_agent_consents_text_version",
+        "name": "text_version",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_consents_source",
+        "name": "source",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "whatsapp",
+          "web",
+          "console"
+        ]
+      },
+      {
+        "id": "f_agent_consents_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_consents_contact_id_kind_created_at` ON `bt_agent_consents` (`contact_id`, `kind`, `created_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_conversations",
+    "name": "bt_agent_conversations",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_conversations_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_conversations_contact_id",
+        "name": "contact_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_contacts",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_conversations_channel",
+        "name": "channel",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "whatsapp",
+          "web"
+        ]
+      },
+      {
+        "id": "f_agent_conversations_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "bot",
+          "paused",
+          "human",
+          "closed"
+        ]
+      },
+      {
+        "id": "f_agent_conversations_assigned_to",
+        "name": "assigned_to",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_conversations_handoff_reason",
+        "name": "handoff_reason",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_conversations_last_inbound_at",
+        "name": "last_inbound_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_conversations_code_attempts",
+        "name": "code_attempts",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_conversations_code_attempts_day",
+        "name": "code_attempts_day",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_conversations_state",
+        "name": "state",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_conversations_demo",
+        "name": "demo",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_agent_conversations_version",
+        "name": "version",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_conversations_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_conversations_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_conversations_contact_id_status` ON `bt_agent_conversations` (`contact_id`, `status`)",
+      "CREATE INDEX `idx_bt_agent_conversations_status_updated_at` ON `bt_agent_conversations` (`status`, `updated_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_messages",
+    "name": "bt_agent_messages",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_messages_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_messages_conversation_id",
+        "name": "conversation_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_conversations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_messages_direction",
+        "name": "direction",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "in",
+          "out",
+          "internal"
+        ]
+      },
+      {
+        "id": "f_agent_messages_author",
+        "name": "author",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "customer",
+          "agent",
+          "staff",
+          "system"
+        ]
+      },
+      {
+        "id": "f_agent_messages_kind",
+        "name": "kind",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "text",
+          "interactive",
+          "template",
+          "media",
+          "note"
+        ]
+      },
+      {
+        "id": "f_agent_messages_text",
+        "name": "text",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_messages_flags",
+        "name": "flags",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_messages_model",
+        "name": "model",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_messages_input_tokens",
+        "name": "input_tokens",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_messages_output_tokens",
+        "name": "output_tokens",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_messages_cost_micros",
+        "name": "cost_micros",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_messages_latency_ms",
+        "name": "latency_ms",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_messages_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_messages_conversation_id_created_at` ON `bt_agent_messages` (`conversation_id`, `created_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_inbound_events",
+    "name": "bt_agent_inbound_events",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_inbound_events_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_inbound_events_source",
+        "name": "source",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "whatsapp",
+          "web"
+        ]
+      },
+      {
+        "id": "f_agent_inbound_events_idempotency_key",
+        "name": "idempotency_key",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_inbound_events_payload_enc",
+        "name": "payload_enc",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_inbound_events_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "new",
+          "processing",
+          "done",
+          "failed"
+        ]
+      },
+      {
+        "id": "f_agent_inbound_events_attempts",
+        "name": "attempts",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_inbound_events_next_attempt_at",
+        "name": "next_attempt_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_inbound_events_last_error",
+        "name": "last_error",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_inbound_events_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_inbound_events_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_bt_agent_inbound_events_idempotency_key` ON `bt_agent_inbound_events` (`idempotency_key`)",
+      "CREATE INDEX `idx_bt_agent_inbound_events_status_next_attempt_at` ON `bt_agent_inbound_events` (`status`, `next_attempt_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_outbox",
+    "name": "bt_agent_outbox",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_outbox_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_conversation_id",
+        "name": "conversation_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_conversations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_outbox_kind",
+        "name": "kind",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "text",
+          "interactive",
+          "template"
+        ]
+      },
+      {
+        "id": "f_agent_outbox_body_enc",
+        "name": "body_enc",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_buttons",
+        "name": "buttons",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_outbox_template_name",
+        "name": "template_name",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_template_params",
+        "name": "template_params",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_outbox_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "draft",
+          "pending",
+          "sent",
+          "simulated",
+          "blocked",
+          "failed",
+          "discarded"
+        ]
+      },
+      {
+        "id": "f_agent_outbox_block_reason",
+        "name": "block_reason",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_attempts",
+        "name": "attempts",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_outbox_next_attempt_at",
+        "name": "next_attempt_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_outbox_provider_message_id",
+        "name": "provider_message_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_delivery",
+        "name": "delivery",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_approved_by",
+        "name": "approved_by",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_outbox_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_outbox_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_outbox_status_next_attempt_at` ON `bt_agent_outbox` (`status`, `next_attempt_at`)",
+      "CREATE INDEX `idx_bt_agent_outbox_conversation_id` ON `bt_agent_outbox` (`conversation_id`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_media",
+    "name": "bt_agent_media",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_media_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_media_conversation_id",
+        "name": "conversation_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_conversations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_media_file_key",
+        "name": "file_key",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_media_mime",
+        "name": "mime",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_media_size_bytes",
+        "name": "size_bytes",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_media_expires_at",
+        "name": "expires_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_media_deleted_at",
+        "name": "deleted_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_media_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_media_expires_at` ON `bt_agent_media` (`expires_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_tool_calls",
+    "name": "bt_agent_tool_calls",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_tool_calls_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_tool_calls_conversation_id",
+        "name": "conversation_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_conversations",
+        "cascadeDelete": true,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_tool_calls_tool",
+        "name": "tool",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_tool_calls_input",
+        "name": "input",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "json",
+        "required": false,
+        "maxSize": 2000000
+      },
+      {
+        "id": "f_agent_tool_calls_outcome",
+        "name": "outcome",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "ok",
+          "denied",
+          "error"
+        ]
+      },
+      {
+        "id": "f_agent_tool_calls_summary",
+        "name": "summary",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_tool_calls_duration_ms",
+        "name": "duration_ms",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "number",
+        "required": false,
+        "onlyInt": true,
+        "min": null,
+        "max": null
+      },
+      {
+        "id": "f_agent_tool_calls_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_tool_calls_conversation_id_created_at` ON `bt_agent_tool_calls` (`conversation_id`, `created_at`)"
+    ]
+  },
+  {
+    "id": "pbc_bt_agent_bookings",
+    "name": "bt_agent_bookings",
+    "type": "base",
+    "system": false,
+    "listRule": null,
+    "viewRule": null,
+    "createRule": null,
+    "updateRule": null,
+    "deleteRule": null,
+    "fields": [
+      {
+        "id": "f_agent_bookings_id",
+        "name": "id",
+        "system": true,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "primaryKey": true,
+        "required": true,
+        "min": 36,
+        "max": 36,
+        "pattern": "^[0-9a-f-]{36}$",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_conversation_id",
+        "name": "conversation_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_conversations",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_bookings_contact_id",
+        "name": "contact_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "relation",
+        "required": true,
+        "collectionId": "pbc_bt_agent_contacts",
+        "cascadeDelete": false,
+        "minSelect": 0,
+        "maxSelect": 1
+      },
+      {
+        "id": "f_agent_bookings_code_hash",
+        "name": "code_hash",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_gestionale_ref",
+        "name": "gestionale_ref",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_slot_id",
+        "name": "slot_id",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_starts_at",
+        "name": "starts_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_bookings_ends_at",
+        "name": "ends_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_bookings_device_model",
+        "name": "device_model",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_problem",
+        "name": "problem",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "screen",
+          "battery",
+          "charging",
+          "camera",
+          "audio",
+          "buttons",
+          "water",
+          "software",
+          "connectivity",
+          "other"
+        ]
+      },
+      {
+        "id": "f_agent_bookings_sku",
+        "name": "sku",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_part_reserved",
+        "name": "part_reserved",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_agent_bookings_status",
+        "name": "status",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "select",
+        "required": false,
+        "maxSelect": 1,
+        "values": [
+          "confirmed",
+          "cancelled"
+        ]
+      },
+      {
+        "id": "f_agent_bookings_cancel_reason",
+        "name": "cancel_reason",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "text",
+        "required": false,
+        "primaryKey": false,
+        "min": 0,
+        "max": 20000,
+        "pattern": "",
+        "autogeneratePattern": ""
+      },
+      {
+        "id": "f_agent_bookings_reminder_sent_at",
+        "name": "reminder_sent_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": false,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_bookings_demo",
+        "name": "demo",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "bool",
+        "required": false
+      },
+      {
+        "id": "f_agent_bookings_created_at",
+        "name": "created_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      },
+      {
+        "id": "f_agent_bookings_updated_at",
+        "name": "updated_at",
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "type": "date",
+        "required": true,
+        "min": "",
+        "max": ""
+      }
+    ],
+    "indexes": [
+      "CREATE INDEX `idx_bt_agent_bookings_status_starts_at` ON `bt_agent_bookings` (`status`, `starts_at`)"
+    ]
   }
 ]

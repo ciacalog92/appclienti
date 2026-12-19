@@ -11,11 +11,12 @@ describe('schemi generati', () => {
   it('la migrazione Supabase e le collection PocketBase sono aggiornate (npm run schema:generate)', () => {
     expect(read(OUTPUTS.sql)).toBe(renderSql('init'));
     expect(read(OUTPUTS.sqlFase2)).toBe(renderSql('fase2'));
+    expect(read(OUTPUTS.sqlAgente)).toBe(renderSql('agente'));
     expect(read(OUTPUTS.pocketbase)).toBe(renderPocketBase());
   });
 
   it('ogni tabella ha RLS attivo e nessuna policy pubblica', () => {
-    const sql = read(OUTPUTS.sql) + read(OUTPUTS.sqlFase2);
+    const sql = read(OUTPUTS.sql) + read(OUTPUTS.sqlFase2) + read(OUTPUTS.sqlAgente);
     for (const t of Object.keys(SCHEMA)) {
       expect(sql).toContain(`create table public.${t} (`);
       expect(sql).toContain(`alter table public.${t} enable row level security;`);

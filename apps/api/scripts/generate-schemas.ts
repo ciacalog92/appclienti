@@ -2,6 +2,7 @@
  * Genera dalla definizione unica (`src/infra/store/schema.ts` + `relations.ts`):
  *  - `supabase/migrations/0001_init.sql`  (Postgres / Supabase, tabelle Fase 1)
  *  - `supabase/migrations/0002_fase2.sql` (tabelle aggiunte dalla Fase 2)
+ *  - `supabase/migrations/0003_agente.sql` (agente clienti WhatsApp + chat sito)
  *  - `pocketbase/collections.json`         (PocketBase ≥ 0.23, Impostazioni → Importa collection)
  *
  * Uso: npm run schema:generate -w @bottega/api
@@ -11,13 +12,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { FOREIGN_KEYS, INDEXES } from '../src/infra/store/relations';
-import { PHASE_2_TABLES, SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
+import { AGENT_TABLES, PHASE_2_TABLES, SCHEMA, type ColType, type TableName } from '../src/infra/store/schema';
 import { PB_PREFIX, pbFieldType } from '../src/infra/store/pocketbase';
 
 type ColDef = { type: ColType; nullable: boolean; values?: readonly string[]; initialValues?: readonly string[] };
 const tables = Object.keys(SCHEMA) as TableName[];
 const phase2 = tables.filter((t) => PHASE_2_TABLES.includes(t));
-const phase1 = tables.filter((t) => !PHASE_2_TABLES.includes(t));
+const agent = tables.filter((t) => AGENT_TABLES.includes(t));
+const phase1 = tables.filter((t) => !PHASE_2_TABLES.includes(t) && !AGENT_TABLES.includes(t));
 const columnsOf = (t: TableName) => Object.entries(SCHEMA[t].columns as Record<string, ColDef>);
 
 const PG_TYPES: Record<ColType, string> = {
@@ -45,16 +47,27 @@ const TABLE_COMMENTS: Partial<Record<TableName, string>> = {
   org_invites: 'Inviti a famiglia o azienda: solo l’hash del codice monouso, valido 7 giorni.',
   approval_requests: 'Richieste al responsabile per preventivi oltre il limite del membro o il budget mensile.',
   diagnosis_sessions: 'Diagnosi AI guidate. Descrizione con numeri di carta mascherati; nessun prezzo generato dal modello.',
+  agent_contacts: 'Agente clienti: contatti WhatsApp/chat. Telefono solo come HMAC e cifrato AES-256-GCM; anonimizzabile su richiesta.',
+  agent_consents: 'Agente clienti: consensi separati servizio/marketing/media, solo in aggiunta.',
+  agent_conversations: 'Agente clienti: conversazioni, stato bot/pausa/umano e finestra 24 ore.',
+  agent_messages: 'Agente clienti: messaggi già ripuliti da dati sensibili, con costo e modello AI. Conservazione 12 mesi.',
+  agent_inbound_events: 'Agente clienti: coda eventi in entrata, chiave di idempotenza unica, payload cifrato.',
+  agent_outbox: 'Agente clienti: messaggi in uscita con retry, bozze da approvare e blocco fuori finestra.',
+  agent_media: 'Agente clienti: foto/video/audio in storage privato, scadenza 30 giorni.',
+  agent_tool_calls: 'Agente clienti: audit di ogni strumento chiamato dall’agente (input ripulito).',
+  agent_bookings: 'Agente clienti: appuntamenti presi in chat; codice di gestione solo come hash.',
 };
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-export function renderSql(migration: 'init' | 'fase2' = 'init'): string {
-  const only = migration === 'init' ? phase1 : phase2;
+export function renderSql(migration: 'init' | 'fase2' | 'agente' = 'init'): string {
+  const only = migration === 'init' ? phase1 : migration === 'fase2' ? phase2 : agent;
   const out: string[] = [
     migration === 'init'
       ? '-- Bottega Tech · App clienti · schema Fase 1 (Supabase / Postgres)'
-      : '-- Bottega Tech · App clienti · tabelle aggiunte dalla Fase 2 (dopo 0001_init.sql)',
+      : migration === 'fase2'
+        ? '-- Bottega Tech · App clienti · tabelle aggiunte dalla Fase 2 (dopo 0001_init.sql)'
+        : '-- Bottega Tech · Agente clienti WhatsApp + chat sito (dopo 0002_fase2.sql). Solo aggiunte, nessun DROP.',
     '-- GENERATO da apps/api/scripts/generate-schemas.ts: non modificare a mano.',
     '-- Fonte: apps/api/src/infra/store/schema.ts e relations.ts.',
     '--',
@@ -191,6 +204,7 @@ export function renderPocketBase(): string {
 export const OUTPUTS = {
   sql: 'supabase/migrations/0001_init.sql',
   sqlFase2: 'supabase/migrations/0002_fase2.sql',
+  sqlAgente: 'supabase/migrations/0003_agente.sql',
   pocketbase: 'pocketbase/collections.json',
 };
 
@@ -200,7 +214,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const [kind, rel] of Object.entries(OUTPUTS)) {
     const file = join(root, rel);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, kind === 'sql' ? renderSql('init') : kind === 'sqlFase2' ? renderSql('fase2') : renderPocketBase());
+    writeFileSync(file, kind === 'sql' ? renderSql('init') : kind === 'sqlFase2' ? renderSql('fase2') : kind === 'sqlAgente' ? renderSql('agente') : renderPocketBase());
     console.log(`scritto ${rel}`);
   }
 }

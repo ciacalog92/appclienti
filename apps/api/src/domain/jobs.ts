@@ -7,6 +7,7 @@ import { runBookingReminders } from './bookings';
 import { nowIso, type Ctx } from './context';
 import { notify, processPushReceipts } from './notifications';
 import { runSubscriptionJobs } from './plans';
+import { runAgentJobs } from './agent/delivery';
 
 const MAX_ATTEMPTS = 8;
 
@@ -105,5 +106,9 @@ export async function runAllJobs(ctx: Ctx) {
       return -1;
     }),
     purged: await purge(ctx),
+    agent: await runAgentJobs(ctx).catch((err) => {
+      ctx.log.warn('Job agente non riuscito', { error: String(err).slice(0, 200) });
+      return null;
+    }),
   };
 }

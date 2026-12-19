@@ -62,6 +62,34 @@ const EnvSchema = z.object({
   AI_MODEL_DEEP: z.string().default('claude-opus-5-5'),
   /** Sotto questa confidenza (0-100) la diagnosi passa a un tecnico. */
   AI_CONFIDENCE_THRESHOLD: z.coerce.number().int().min(0).max(100).default(60),
+
+  /* ---------- Agente clienti WhatsApp + chat sito (Fase 1: solo prova) ---------- */
+  /** Spento finché non lo si accende esplicitamente. */
+  AGENT_ENABLED: bool.default(false),
+  /** `memory`: nessun invio reale (test e demo). `meta`: WhatsApp Cloud API, solo verso WHATSAPP_TEST_RECIPIENTS. */
+  WHATSAPP_DRIVER: z.enum(['memory', 'meta']).default('memory'),
+  WHATSAPP_APP_SECRET: z.string().min(16).optional(),
+  WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d+$/).optional(),
+  WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
+  WHATSAPP_GRAPH_VERSION: z.string().regex(/^v\d+\.\d+$/).default('v23.0'),
+  /**
+   * Fase 1: gli unici numeri (formato internazionale, es. 393331234567) a cui
+   * l'agente può scrivere. Qualsiasi altro destinatario viene bloccato.
+   */
+  WHATSAPP_TEST_RECIPIENTS: list.default([]),
+  /** I template sono approvati da Meta? Finché è false, l'invio fuori finestra è solo simulato. */
+  WHATSAPP_TEMPLATES_APPROVED: bool.default(false),
+  /** Email degli utenti dell'app che possono usare la console (admin: anche costi, export e cancellazione). */
+  AGENT_ADMIN_EMAILS: list.default([]),
+  AGENT_STAFF_EMAILS: list.default([]),
+  /** Tetto di spesa AI giornaliero: superato, l'agente passa tutto a una persona. */
+  AGENT_DAILY_BUDGET_USD: z.coerce.number().min(0).default(5),
+  /** true: ogni risposta dell'agente diventa una bozza da approvare in console. */
+  AGENT_DRAFT_ALL: bool.default(false),
+  AGENT_MEDIA_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  /** Messaggi per contatto in 10 minuti oltre i quali l'agente si ferma. */
+  AGENT_RATE_LIMIT: z.coerce.number().int().min(1).default(20),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -108,6 +136,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (parsed.PAYMENTS_DRIVER === 'demo') throw new Error('In produzione PAYMENTS_DRIVER deve essere stripe oppure off');
     if (parsed.AI_DRIVER === 'demo') throw new Error('In produzione AI_DRIVER deve essere anthropic oppure off');
     if (parsed.GESTIONALE_DRIVER === 'demo') throw new Error('In produzione GESTIONALE_DRIVER deve essere http oppure db');
+  }
+  if (parsed.WHATSAPP_DRIVER === 'meta') {
+    for (const k of ['WHATSAPP_APP_SECRET', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_VERIFY_TOKEN'] as const) {
+      if (!parsed[k]) throw new Error(`${k} obbligatorio con WHATSAPP_DRIVER=meta`);
+    }
+  }
+  if (parsed.WHATSAPP_TEST_RECIPIENTS.some((n) => !/^\d{8,15}$/.test(n))) {
+    throw new Error('WHATSAPP_TEST_RECIPIENTS: numeri in formato internazionale senza + né spazi');
   }
   return {
     ...parsed,

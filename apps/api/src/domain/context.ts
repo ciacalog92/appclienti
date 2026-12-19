@@ -9,6 +9,9 @@ import type { OtpSender } from '../infra/otp/sender';
 import type { PaymentProvider } from '../infra/payments/types';
 import type { PushSender } from '../infra/push/types';
 import type { Store } from '../infra/store/types';
+import type { AgentModel } from '../infra/ai/agent';
+import type { WhatsAppClient } from '../infra/whatsapp/types';
+import type { AgentBackend } from './agent/backend';
 
 export interface Logger {
   info(msg: string, meta?: Record<string, unknown>): void;
@@ -30,6 +33,10 @@ export interface Ctx {
   cipher: Cipher;
   log: Logger;
   ai: AiProvider;
+  /** Agente clienti: canale WhatsApp, modello AI con strumenti, dati del negozio. */
+  whatsapp: WhatsAppClient;
+  agentModel: AgentModel;
+  agentBackend: AgentBackend;
 }
 
 /** Utente autenticato che esegue la richiesta. */

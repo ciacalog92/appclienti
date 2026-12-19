@@ -24,6 +24,10 @@ import { MemoryStore } from './infra/store/memory';
 import { PocketBaseStore, type PocketBaseLike } from './infra/store/pocketbase';
 import { SupabaseStore, type SupabaseLike } from './infra/store/supabase';
 import type { Store } from './infra/store/types';
+import { ClaudeAgentModel, DemoAgentModel } from './infra/ai/agent';
+import { MemoryWhatsApp } from './infra/whatsapp/memory';
+import { MetaWhatsApp } from './infra/whatsapp/meta';
+import { DemoAgentBackend } from './domain/agent/backend';
 
 export const consoleLogger: Logger = {
   info: (msg, meta) => console.log(JSON.stringify({ level: 'info', msg, ...meta })),
@@ -106,6 +110,16 @@ export async function buildContext(config: Config, overrides: Partial<Ctx> = {})
       config.AI_DRIVER === 'anthropic'
         ? new ClaudeAiProvider(required('ANTHROPIC_API_KEY', config.ANTHROPIC_API_KEY), { fast: config.AI_MODEL_FAST, deep: config.AI_MODEL_DEEP })
         : new DemoAiProvider(),
+    whatsapp:
+      config.WHATSAPP_DRIVER === 'meta'
+        ? new MetaWhatsApp(required('WHATSAPP_ACCESS_TOKEN', config.WHATSAPP_ACCESS_TOKEN), required('WHATSAPP_PHONE_NUMBER_ID', config.WHATSAPP_PHONE_NUMBER_ID), config.WHATSAPP_GRAPH_VERSION)
+        : new MemoryWhatsApp(),
+    agentModel:
+      config.AI_DRIVER === 'anthropic'
+        ? new ClaudeAgentModel(required('ANTHROPIC_API_KEY', config.ANTHROPIC_API_KEY), { fast: config.AI_MODEL_FAST, deep: config.AI_MODEL_DEEP })
+        : new DemoAgentModel(),
+    // Fase 1: magazzino e schede solo DEMO, anche con il gestionale vero collegato.
+    agentBackend: new DemoAgentBackend(),
     ...overrides,
   };
 }

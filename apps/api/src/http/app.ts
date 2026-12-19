@@ -16,6 +16,7 @@ import { supportRoutes } from './routes/support';
 import { diagnosisRoutes } from './routes/diagnosis';
 import { organizationRoutes } from './routes/organizations';
 import { systemRoutes } from './routes/system';
+import { agentRoutes } from './routes/agent';
 
 export function createApp(ctx: Ctx) {
   const app = new Hono<AppEnv>();
@@ -30,7 +31,7 @@ export function createApp(ctx: Ctx) {
     '*',
     cors({
       origin: (origin) => (ctx.config.CORS_ORIGINS.includes(origin) ? origin : null),
-      allowHeaders: ['authorization', 'content-type', 'idempotency-key', 'x-request-id'],
+      allowHeaders: ['authorization', 'content-type', 'idempotency-key', 'x-request-id', 'x-agent-session'],
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
       maxAge: 600,
     }),
@@ -52,7 +53,7 @@ export function createApp(ctx: Ctx) {
   app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Risorsa inesistente' } }, 404));
 
   app.get('/health', (c) => c.json({ ok: true, store: ctx.store.driver }));
-  for (const routes of [systemRoutes, authRoutes, accountRoutes, serviceRoutes, commerceRoutes, supportRoutes, diagnosisRoutes, organizationRoutes, gestionaleRoutes]) {
+  for (const routes of [systemRoutes, authRoutes, accountRoutes, serviceRoutes, commerceRoutes, supportRoutes, diagnosisRoutes, organizationRoutes, gestionaleRoutes, agentRoutes]) {
     app.route('/v1', routes(ctx));
   }
   return app;

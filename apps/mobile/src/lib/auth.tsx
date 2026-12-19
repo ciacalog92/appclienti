@@ -64,8 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await unregisterPushToken();
-      await post('/auth/logout');
+      // Al massimo 5 secondi: con rete lenta o assente si esce comunque.
+      await Promise.race([
+        (async () => {
+          await unregisterPushToken().catch(() => {});
+          await post('/auth/logout');
+        })(),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
     } catch {
       // Se la rete non c'è usciamo comunque: il token scadrà da solo.
     }

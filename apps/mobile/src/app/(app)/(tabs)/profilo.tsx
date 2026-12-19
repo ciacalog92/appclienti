@@ -126,7 +126,7 @@ export default function Profilo() {
           title="Esci"
           destructive
           onPress={async () => {
-            if (await confirm('Uscire?', 'Su questo telefono non riceverai più notifiche finché non accedi di nuovo.', 'Esci')) await signOut();
+            if (await confirm('Uscire?', 'Su questo telefono non riceverai più notifiche finché non accedi di nuovo.', 'Esci', true)) await signOut();
           }}
         />
         <ListRow

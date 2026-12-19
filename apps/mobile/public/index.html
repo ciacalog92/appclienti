@@ -10,6 +10,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // Sull'app aggiunta alla schermata Home: col tema scuro il contenuto va a
+      // tutto schermo sotto la barra di stato (testo bianco); col tema chiaro
+      // resta "default" perché l'ora bianca non si leggerebbe sul fondo chiaro.
+      try {
+        if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-title" content="Bottega Tech" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

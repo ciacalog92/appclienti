@@ -1,24 +1,15 @@
-import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useState, type ComponentType } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { type ComponentType } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { routes } from '@bottega/shared';
-import { useFeatures, useUnreadCount } from '../../../lib/data';
-import { useTheme } from '../../../theme/ThemeProvider';
-import { palette, radius, space } from '../../../theme/tokens';
+import { useAuth } from '../../../lib/auth';
+import { useUnreadCount } from '../../../lib/data';
+import { palette, space } from '../../../theme/tokens';
 import {
-  IconBell,
   IconBottega,
   IconChat,
-  IconChevron,
-  IconClose,
   IconDevice,
-  IconDocument,
-  IconMenu,
   IconPerson,
-  IconShield,
-  IconSpark,
   IconWrench,
   Txt,
 } from '../../../ui';
@@ -39,69 +30,66 @@ interface BarProps {
   navigateToTab: (routeKey: string) => void;
 }
 
-/** Le quattro schede della barra flottante in basso (Profilo sta nel menu). */
+/** Le quattro schede della barra flottante in basso (Profilo si apre dal pulsante tondo in alto). */
 const BAR = SECTIONS.filter((s) => s.name !== 'profilo');
 
 const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' } as object) : null;
 
 /**
- * Barra a pillola flottante in basso con le schede principali, più un pulsante
- * tondo in alto a destra che apre il menu con Profilo e le scorciatoie.
+ * Barra a pillola flottante in basso con le schede principali, più il pulsante
+ * tondo del profilo in alto a destra (come nelle app di Apple).
  */
 function MenuBar({ state, navigateToTab }: BarProps) {
-  const t = useTheme();
   const insets = useSafeAreaInsets();
-  const f = useFeatures();
+  const { user } = useAuth();
   const unread = useUnreadCount();
-  const [open, setOpen] = useState(false);
   const current = state.routes[state.index]?.name;
   const count = unread.data?.count ?? 0;
   const navigate = (name: string) => {
     const r = state.routes.find((x) => x.name === name);
     if (r) navigateToTab(r.key);
   };
-
-  const go = (fn: () => void) => {
-    setOpen(false);
-    fn();
-  };
-
-  const extra: ({ label: string; Icon: Icon; to: string } | false)[] = [
-    f.aiDiagnosis && { label: 'Diagnosi guidata', Icon: IconSpark, to: routes.diagnosis() },
-    f.linkRepairByCode && { label: 'Collega una riparazione', Icon: IconWrench, to: '/collega' },
-    { label: 'Documenti', Icon: IconDocument, to: routes.documents() },
-    { label: 'Piani di assistenza', Icon: IconShield, to: routes.plans() },
-    { label: count ? `Notifiche (${count > 99 ? '99+' : count})` : 'Notifiche', Icon: IconBell, to: routes.notifications() },
-  ];
-  const shortcuts = extra.filter((x): x is Exclude<typeof x, false> => !!x);
-  const row = t.minTouch + 2;
+  const initials = (user?.fullName ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+  const onProfile = current === 'profilo';
 
   return (
     <>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => navigate('profilo')}
         accessibilityRole="button"
-        accessibilityLabel={count ? `Apri il menu, ${count} notifiche da leggere` : 'Apri il menu'}
+        accessibilityLabel={count ? `Profilo e impostazioni, ${count} notifiche da leggere` : 'Profilo e impostazioni'}
+        accessibilityState={{ selected: onProfile }}
         hitSlop={6}
         style={({ pressed }) => ({
           position: 'absolute',
-          top: insets.top + 10,
+          top: insets.top + 6,
           right: space.l,
-          zIndex: 10,
-          width: 48,
-          height: 48,
-          borderRadius: 24,
+          zIndex: 20,
+          width: 44,
+          height: 44,
+          borderRadius: 22,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: pressed ? palette.premuto : palette.barra,
-          borderWidth: 0.5,
-          borderColor: palette.filetto,
+          borderWidth: onProfile ? 2 : 0.5,
+          borderColor: onProfile ? palette.oro : palette.filetto,
           boxShadow: palette.ombra,
           ...blur,
         })}
       >
-        <IconMenu size={24} />
-        {count ? <View style={{ position: 'absolute', top: 10, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: palette.neroRialzato2 }} /> : null}
+        {initials ? (
+          <Txt weight="700" style={{ fontSize: 16, lineHeight: 20 }}>
+            {initials}
+          </Txt>
+        ) : (
+          <IconPerson size={24} color={palette.avorio} />
+        )}
+        {count ? <View style={{ position: 'absolute', top: 1, right: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: palette.nero }} /> : null}
       </Pressable>
 
       <View
@@ -153,91 +141,6 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           );
         })}
       </View>
-
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Chiudi il menu" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} />
-          <View
-            accessibilityViewIsModal
-            style={{ width: Math.min(340, Math.max(280, t.scale * 300)), maxWidth: '86%', backgroundColor: palette.nero, paddingTop: insets.top, paddingBottom: insets.bottom, boxShadow: '0 0 30px rgba(0,0,0,0.6)' }}
-          >
-            <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.l }}>
-              <Txt variant="h2">Menu</Txt>
-              <Pressable
-                onPress={() => setOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Chiudi il menu"
-                hitSlop={6}
-                style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? palette.premuto : palette.neroRialzato2 })}
-              >
-                <IconClose size={22} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.s, gap: space.xl }}>
-              <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden' }}>
-                {SECTIONS.map(({ name, title, Icon }, i) => {
-                  const on = name === current;
-                  return (
-                    <Pressable
-                      key={name}
-                      onPress={() => go(() => navigate(name))}
-                      accessibilityRole="button"
-                      accessibilityLabel={title}
-                      accessibilityState={{ selected: on }}
-                      style={({ pressed }) => ({
-                        minHeight: row,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.m,
-                        paddingHorizontal: space.l,
-                        backgroundColor: pressed ? palette.neroRialzato2 : on ? palette.oroVelo : 'transparent',
-                        borderTopWidth: i ? 0.5 : 0,
-                        borderTopColor: palette.filetto,
-                      })}
-                    >
-                      <Icon size={22} color={on ? palette.oro : palette.avorioSpento} />
-                      <Txt variant="body" weight={on ? '600' : '400'} tone={on ? 'gold' : 'primary'} style={{ flex: 1 }}>
-                        {title}
-                      </Txt>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={{ gap: space.s }}>
-                <Txt variant="caption" tone="secondary" weight="600" style={{ textTransform: 'uppercase', letterSpacing: 0.6, paddingHorizontal: space.s }}>
-                  Scorciatoie
-                </Txt>
-                <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden' }}>
-                  {shortcuts.map(({ label, Icon, to }, i) => (
-                    <Pressable
-                      key={to}
-                      onPress={() => go(() => router.push(to))}
-                      accessibilityRole="button"
-                      accessibilityLabel={label}
-                      style={({ pressed }) => ({
-                        minHeight: row,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.m,
-                        paddingHorizontal: space.l,
-                        backgroundColor: pressed ? palette.neroRialzato2 : 'transparent',
-                        borderTopWidth: i ? 0.5 : 0,
-                        borderTopColor: palette.filetto,
-                      })}
-                    >
-                      <Icon size={22} />
-                      <Txt variant="body" style={{ flex: 1 }}>
-                        {label}
-                      </Txt>
-                      <IconChevron />
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </>
   );
 }

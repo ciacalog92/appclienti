@@ -13,6 +13,7 @@ import { PushBridge } from '../lib/PushBridge';
 import { rememberLinkFromUrl } from '../lib/pendingLink';
 import { queryClient } from '../lib/query';
 import { ThemeProvider } from '../theme/ThemeProvider';
+import { DialogHost } from '../ui/DialogHost';
 import { applyScheme, palette, type Scheme } from '../theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -61,6 +62,7 @@ function Root() {
     <ThemeProvider key={scheme} senior={senior}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <PushBridge enabled={signedIn} />
+      <DialogHost />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.nero } }}>
         <Stack.Protected guard={signedIn} redirectTo={{ name: '(auth)' }}>
           <Stack.Screen name="(app)" />

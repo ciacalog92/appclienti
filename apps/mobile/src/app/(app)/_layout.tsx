@@ -8,6 +8,8 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={{ ...headerOptions(), title: '' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="console/index" options={{ title: 'Console agente' }} />
+      <Stack.Screen name="console/[id]" options={{ title: 'Conversazione' }} />
       <Stack.Screen name="dispositivi/[id]" options={{ title: 'Passaporto' }} />
       <Stack.Screen name="dispositivi/nuovo" options={{ title: 'Nuovo dispositivo', presentation: 'modal' }} />
       <Stack.Screen name="riparazioni/[id]/index" options={{ title: 'Riparazione' }} />

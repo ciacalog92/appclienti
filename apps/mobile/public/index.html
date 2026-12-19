@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <title>Bottega Tech</title>
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // Sull'app aggiunta alla schermata Home: col tema scuro il contenuto va a
+      // tutto schermo sotto la barra di stato (testo bianco); col tema chiaro
+      // resta "default" perché l'ora bianca non si leggerebbe sul fondo chiaro.
+      try {
+        if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
+      } catch (e) {}
+    </script>
+    <meta name="apple-mobile-web-app-title" content="Bottega Tech" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="description" content="Le tue riparazioni, i tuoi dispositivi e i piani di assistenza di Bottega Tech, Siena." />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #fff;
+        color-scheme: light dark;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* I testi dell'app usano il carattere di sistema (SF Pro su iPhone). */
+      #root div[dir], #root input, #root textarea {
+        font-family: inherit;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #000; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Per usare Bottega Tech attiva JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

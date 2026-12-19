@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { AuthResultDTO } from '@bottega/shared';
 import { Button } from '../ui/Button';
+import { LogoApple, LogoGoogle } from '../ui/Icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { radius } from '../theme/tokens';
 import { errorMessage, post } from './api';
@@ -25,7 +26,10 @@ export function AppleSignIn({ onError }: { onError: (m: string) => void }) {
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAvailable).catch(() => {});
   }, []);
-  if (!available) return null;
+  // Fuori dall'app iPhone l'accesso con Apple non è ancora attivo: il pulsante
+  // c'è ma non fa nulla (lo dice a VoiceOver).
+  if (!available)
+    return <Button label="Continua con Apple" variant="social" icon={<LogoApple />} hint="Non ancora disponibile" onPress={() => {}} />;
 
   const start = async () => {
     try {
@@ -94,7 +98,8 @@ function GoogleSignInButton({ onError }: { onError: (m: string) => void }) {
     <View>
       <Button
         label="Continua con Google"
-        variant="secondary"
+        variant="social"
+        icon={<LogoGoogle />}
         busy={busy}
         disabled={!request}
         onPress={() => {

@@ -2,22 +2,19 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useMeta } from '../../lib/data';
-import { usePrefs } from '../../lib/prefs';
 import { AppleSignIn, GoogleSignIn } from '../../lib/social';
 import { palette, space } from '../../theme/tokens';
-import { Button, Card, IconCheck, Monogram, Screen, ToggleRow, Txt } from '../../ui';
+import { Button, IconCheck, Screen, Txt } from '../../ui';
 
 const POINTS = ['Segui la riparazione passo per passo', 'Prenota in negozio con orari veri', 'Garanzie e ricevute sempre a portata'];
 
 export default function Benvenuto() {
   const meta = useMeta();
-  const { senior, setSenior } = usePrefs();
   const [error, setError] = useState<string | null>(null);
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={{ alignItems: 'center', gap: space.l, paddingTop: space.huge }}>
-        <Monogram size={96} />
+      <View style={{ alignItems: 'center', gap: space.l, paddingTop: space.huge * 2 }}>
         <View style={{ alignItems: 'center', gap: space.xs }}>
           <Txt variant="display" align="center">
             Bottega Tech
@@ -40,10 +37,10 @@ export default function Benvenuto() {
       </View>
 
       <View style={{ gap: space.m }}>
-        <AppleSignIn onError={setError} />
         <Button label="Accedi con email" onPress={() => router.push('/accedi')} />
         <Button label="Ricevi un codice via SMS o email" variant="secondary" onPress={() => router.push('/codice')} />
         <GoogleSignIn onError={setError} />
+        <AppleSignIn onError={setError} />
         {error ? (
           <Txt tone="alert" accessibilityLiveRegion="polite">
             {error}
@@ -51,10 +48,6 @@ export default function Benvenuto() {
         ) : null}
         <Button label="Non hai un account? Creane uno" variant="quiet" onPress={() => router.push('/registrati')} />
       </View>
-
-      <Card style={{ paddingVertical: space.xs }}>
-        <ToggleRow label="Testo grande" detail="Caratteri e pulsanti più ampi in tutta l’app." value={senior} onChange={(v) => setSenior(v).catch(() => {})} />
-      </Card>
 
       {meta.data ? (
         <Txt variant="caption" tone="tertiary" align="center">

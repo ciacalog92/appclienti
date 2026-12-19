@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, radius, space } from '../theme/tokens';
 import { Txt } from './Txt';
 
-type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'ink';
+type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'ink' | 'social';
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   label: string;
@@ -12,6 +13,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   /** Testo aggiuntivo letto da VoiceOver/TalkBack. */
   hint?: string;
   full?: boolean;
+  /** Icona prima del testo (es. logo di Google o Apple). */
+  icon?: ReactNode;
 }
 
 const styles = (): Record<Variant, { bg: string; bgPressed: string; text: 'onGold' | 'onInk' | 'gold' | 'alert' | 'primary' }> => ({
@@ -22,10 +25,12 @@ const styles = (): Record<Variant, { bg: string; bgPressed: string; text: 'onGol
   quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },
   danger: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'alert' },
   /** Bottone scuro sopra le superfici chiare. */
+  /** Accesso con un account esterno: grigio, testo neutro, logo a sinistra. */
+  social: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'primary' },
   ink: { bg: palette.inchiostro, bgPressed: palette.inchiostroSpento, text: 'onInk' },
 });
 
-export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, icon, ...rest }: ButtonProps) {
   const t = useTheme();
   const s = styles()[variant];
   const off = disabled || busy;
@@ -52,7 +57,7 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : null}
+        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : icon ?? null}
         <Txt variant="body" tone={s.text} weight="600" align="center">
           {label}
         </Txt>

@@ -22,7 +22,9 @@ import {
   IconTile,
   IconWrench,
   Loading,
-  Monogram,
+  Group,
+  ListRow,
+  SienaFooter,
   Pill,
   Screen,
   Section,
@@ -42,6 +44,7 @@ export default function Home() {
   return (
     <Screen
       tabRoot
+      illustrated
       title={h ? `Ciao, ${h.firstName}` : 'Ciao'}
       onRefresh={() => Promise.all([home.refetch(), unread.refetch()])}
       refreshing={home.isRefetching}
@@ -55,9 +58,9 @@ export default function Home() {
 
           {h.activeRepair ? <ActiveRepair repair={h.activeRepair} /> : null}
 
-          <MyDevices />
-
           <QuickActions />
+
+          <MyDevices />
 
           {h.nextBooking ? (
             <Section title="Prossimo appuntamento">
@@ -128,12 +131,7 @@ export default function Home() {
             </Card>
           ) : null}
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, justifyContent: 'center', paddingTop: space.s }}>
-            <Monogram size={20} />
-            <Txt variant="caption" tone="tertiary">
-              Bottega Tech, negozio indipendente a Siena
-            </Txt>
-          </View>
+          <SienaFooter />
         </>
       ) : null}
     </Screen>
@@ -193,7 +191,7 @@ function MyDevices() {
         accessibilityLabel="I miei dispositivi, vedi tutti"
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, alignSelf: 'flex-start', minHeight: 44 }}
       >
-        <Txt variant="h1">I miei dispositivi</Txt>
+        <Txt variant="h3" weight="700">I miei dispositivi</Txt>
         <IconChevron size={18} color={palette.avorioTenue} />
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>
@@ -242,26 +240,22 @@ function QuickActions() {
   ];
   const items = all.filter((x): x is Exclude<typeof x, false> => !!x);
   return (
-    <View style={{ gap: space.m }}>
-      <Txt variant="h1" accessibilityRole="header">
-        Strumenti
-      </Txt>
-      {items.map(({ label, Icon, to }) => (
-        <Card
-          key={label}
-          onPress={() => router.push(to)}
-          accessibilityLabel={label}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.l, minHeight: 76, paddingVertical: space.m }}
-        >
-          <IconTile size={44}>
-            <Icon size={24} />
-          </IconTile>
-          <Txt variant="h3" weight="600" style={{ flex: 1 }}>
-            {label}
-          </Txt>
-        </Card>
-      ))}
-    </View>
+    <Section title="Servizi">
+      <Group>
+        {items.map(({ label, Icon, to }) => (
+          <ListRow
+            key={label}
+            title={label}
+            onPress={() => router.push(to)}
+            left={
+              <IconTile size={44}>
+                <Icon size={24} />
+              </IconTile>
+            }
+          />
+        ))}
+      </Group>
+    </Section>
   );
 }
 

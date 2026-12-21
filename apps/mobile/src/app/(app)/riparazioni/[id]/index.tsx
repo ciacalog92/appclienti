@@ -7,7 +7,7 @@ import { formatDate, formatDateTime, formatEuro, routes, type RepairDTO } from '
 import { del, errorMessage, put } from '../../../../lib/api';
 import { useFeatures, useRepair } from '../../../../lib/data';
 import { refreshAfterChange } from '../../../../lib/query';
-import { palette, space } from '../../../../theme/tokens';
+import { brand, space } from '../../../../theme/tokens';
 import {
   Button,
   DocumentList,
@@ -34,8 +34,8 @@ export default function Riparazione() {
 
   return (
     <Screen onRefresh={() => q.refetch()} refreshing={q.isRefetching}>
-      <View style={{ gap: space.s }}>
-        <Txt variant="small" tone="tertiary" tabular>
+      <Card style={{ gap: space.s }}>
+        <Txt variant="small" tone="gold" weight="600" tabular>
           Pratica {r.code}
         </Txt>
         <Txt serif variant="h1">
@@ -48,7 +48,7 @@ export default function Riparazione() {
           <Txt tone="secondary">Pronta indicativamente {formatDateTime(r.estimatedReadyAt)}</Txt>
         ) : null}
         {r.technicianName ? <Txt tone="secondary">Tecnico: {r.technicianName}</Txt> : null}
-      </View>
+      </Card>
 
       {r.quote?.canDecide ? (
         <Button label="Leggi e rispondi al preventivo" onPress={() => router.push(routes.repairQuote(r.id))} />
@@ -155,8 +155,8 @@ function Pickup({ repair: r }: { repair: RepairDTO }) {
           Mostra questo codice al banco.
         </Txt>
         {r.pickup.qrPayload ? (
-          <View accessible accessibilityLabel={`Codice QR di ritiro. Codice ${r.pickup.code.split('').join(' ')}`} style={{ padding: space.s, backgroundColor: palette.carta }}>
-            <QRCode value={r.pickup.qrPayload} size={180} color={palette.inchiostro} backgroundColor={palette.carta} />
+          <View accessible accessibilityLabel={`Codice QR di ritiro. Codice ${r.pickup.code.split('').join(' ')}`} style={{ padding: space.l, backgroundColor: brand.testo }}>
+            <QRCode value={r.pickup.qrPayload} size={180} color={brand.fondo} backgroundColor={brand.testo} />
           </View>
         ) : null}
         <Txt tone="ink" variant="h2" tabular style={{ letterSpacing: 4 }} accessible={false}>

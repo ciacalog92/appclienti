@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { palette, space } from '../theme/tokens';
 import { IconChevron } from './Icons';
@@ -28,12 +28,14 @@ export function ListRow({
   destructive?: boolean;
 }) {
   const t = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stackMeta = t.senior || width < 375 || fontScale > 1.15;
   const label = [title, subtitle, meta].filter(Boolean).join('. ');
   const content = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, flex: 1 }}>
       {left}
-      <View style={{ flex: 1, gap: 1 }}>
-        <Txt tone={destructive ? 'alert' : 'primary'}>{title}</Txt>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt weight="600" tone={destructive ? 'alert' : 'primary'}>{title}</Txt>
         {subtitle ? (
           <Txt variant="small" tone="secondary">
             {subtitle}
@@ -44,14 +46,15 @@ export function ListRow({
             {meta}
           </Txt>
         ) : null}
+        {stackMeta ? right : null}
       </View>
-      {right}
+      {!stackMeta ? right : null}
       {onPress ? <IconChevron /> : null}
     </View>
   );
   const rowStyle = {
-    minHeight: t.minTouch - 6,
-    paddingVertical: space.m - 1,
+    minHeight: t.minTouch,
+    paddingVertical: space.m + 2,
     paddingHorizontal: space.l,
     flexDirection: 'row' as const,
   };

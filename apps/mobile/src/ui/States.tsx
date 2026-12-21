@@ -1,6 +1,6 @@
 import { ActivityIndicator, View } from 'react-native';
 import { errorMessage } from '../lib/api';
-import { palette, space } from '../theme/tokens';
+import { palette, radius, space } from '../theme/tokens';
 import { Button } from './Button';
 import { Screen } from './Screen';
 import { Txt } from './Txt';
@@ -15,7 +15,7 @@ export function Loading({ label = 'Caricamento' }: { label?: string }) {
 
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
-    <View style={{ gap: space.m, paddingVertical: space.l }} accessibilityLiveRegion="polite">
+    <View style={{ gap: space.m, padding: space.l, backgroundColor: palette.sienaVelo, borderRadius: radius.carta }} accessibilityLiveRegion="polite">
       <Txt tone="alert">{errorMessage(error)}</Txt>
       {onRetry ? <Button label="Riprova" variant="secondary" onPress={onRetry} /> : null}
     </View>
@@ -30,7 +30,7 @@ export function ScreenState({ error, onRetry }: { error?: unknown; onRetry?: () 
 /** Stato vuoto: dice cosa fare, non come sentirsi. */
 export function Empty({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
   return (
-    <View style={{ gap: space.l, paddingVertical: space.l }}>
+    <View style={{ gap: space.l, padding: space.xl, backgroundColor: palette.neroRialzato, borderRadius: radius.card }}>
       <Txt tone="secondary">{text}</Txt>
       {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </View>

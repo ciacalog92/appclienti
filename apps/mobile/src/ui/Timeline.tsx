@@ -52,15 +52,15 @@ export function RepairTimeline({ repair }: { repair: RepairDTO }) {
                   borderRadius: node / 2,
                   borderWidth: state === 'done' ? 0 : 2,
                   borderColor: state === 'next' ? palette.filetto : status === 'cancelled' ? palette.sienaSulNero : palette.oro,
-                  backgroundColor: state === 'done' ? palette.oro : 'transparent',
+                  backgroundColor: state === 'done' ? palette.avorio : state === 'current' ? palette.oroVelo : 'transparent',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                {state === 'done' ? <IconCheck size={node * 0.62} /> : state === 'current' ? <View style={{ width: node * 0.4, height: node * 0.4, borderRadius: node, backgroundColor: palette.oro }} /> : null}
+                {state === 'done' ? <IconCheck size={node * 0.62} /> : state === 'current' ? <View style={{ width: node * 0.4, height: node * 0.4, borderRadius: node, backgroundColor: status === 'cancelled' ? palette.sienaSulNero : palette.oro }} /> : null}
               </View>
               {!isLast ? (
-                <View style={{ width: 2, flex: 1, minHeight: space.l, marginVertical: 3, borderRadius: 1, backgroundColor: state === 'done' ? palette.oro : palette.filetto }} />
+                <View style={{ width: 2, flex: 1, minHeight: space.l, marginVertical: 3, borderRadius: 1, backgroundColor: palette.filetto }} />
               ) : null}
             </View>
             <View style={{ flex: 1, paddingBottom: isLast ? 0 : space.l, paddingTop: 0, gap: 2 }}>

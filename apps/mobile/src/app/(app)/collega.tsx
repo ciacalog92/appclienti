@@ -6,7 +6,7 @@ import { errorMessage, post } from '../../lib/api';
 import { clearPendingLink } from '../../lib/pendingLink';
 import { refreshAfterChange } from '../../lib/query';
 import { space } from '../../theme/tokens';
-import { Button, Field, Screen, Slip, Txt } from '../../ui';
+import { Button, Card, Field, Screen, Slip, Txt } from '../../ui';
 
 /** Formato mostrato: ABCD-2345. Solo lettere e cifre che non si confondono. */
 function format(raw: string): string {
@@ -30,24 +30,24 @@ export default function Collega() {
   const ready = code.replace('-', '').length === 8;
 
   return (
-    <Screen
-      footer={<Button label="Collega la riparazione" disabled={!ready} busy={link.isPending} onPress={() => link.mutate(code)} />}
-    >
-      <Txt variant="lead">Trovi il codice sulla ricevuta che ti abbiamo dato quando hai lasciato il dispositivo.</Txt>
-      <Field
-        label="Codice della ricevuta"
-        hint="8 caratteri, per esempio ABCD-2345"
-        value={code}
-        onChangeText={(v) => setCode(format(v))}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        maxLength={9}
-        returnKeyType="go"
-        onSubmitEditing={() => ready && link.mutate(code)}
-        error={link.error ? errorMessage(link.error) : undefined}
-        style={{ fontSize: 26, letterSpacing: 4, textAlign: 'center' }}
-      />
+    <Screen illustrated title={'Segui la tua\nriparazione'} subtitle="Usa il codice sulla ricevuta del negozio.">
+      <Card style={{ gap: space.l }}>
+        <Field
+          label="Codice della ricevuta"
+          hint="8 caratteri, per esempio ABCD-2345"
+          value={code}
+          onChangeText={(v) => setCode(format(v))}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          maxLength={9}
+          returnKeyType="go"
+          onSubmitEditing={() => ready && !link.isPending && link.mutate(code)}
+          error={link.error ? errorMessage(link.error) : undefined}
+          style={{ fontSize: 20, lineHeight: 28, letterSpacing: 2, textAlign: 'center' }}
+        />
+        <Button label="Collega riparazione" disabled={!ready} busy={link.isPending} onPress={() => link.mutate(code)} />
+      </Card>
       <Slip style={{ gap: space.s }}>
         <Txt tone="ink" weight="600">
           Che cosa vedi dopo

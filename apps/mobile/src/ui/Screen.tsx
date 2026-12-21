@@ -1,14 +1,12 @@
-import { useState, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
+import type { ReactNode } from 'react';
+import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { palette, space } from '../theme/tokens';
+import { brand, palette, space } from '../theme/tokens';
+import { contentWidth, Insegna, StudioHeader } from './Cornice';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 
-/**
- * Contenitore di ogni schermata: fondo nero, margini come iOS (16 pt),
- * titolo grande facoltativo, aggiornamento a trascinamento, avviso DEMO.
- */
+/** Testata comune, contenuto scorrevole e azioni fisse delle schermate. */
 export function Screen({
   children,
   onRefresh,
@@ -18,6 +16,8 @@ export function Screen({
   footer,
   title,
   headerRight,
+  illustrated = false,
+  subtitle,
   tabRoot = false,
   ...rest
 }: {
@@ -31,47 +31,43 @@ export function Screen({
   /** Titolo grande in cima, per le schermate principali. */
   title?: string;
   headerRight?: ReactNode;
-  /** Schermata principale: lascia spazio al pulsante del menu in alto e alla barra flottante in basso. */
+  illustrated?: boolean;
+  subtitle?: string;
+  /** Schermata principale: riserva spazio al profilo e alla barra in basso. */
   tabRoot?: boolean;
 } & Pick<ScrollViewProps, 'keyboardShouldPersistTaps'>) {
-  const pad = space.l;
   const insets = useSafeAreaInsets();
-  // Nelle schermate principali il contenuto scorre sotto una barra traslucida
-  // che compare (con il titolo piccolo al centro) quando il titolo grande esce.
-  const [scrolled, setScrolled] = useState(false);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const s = e.nativeEvent.contentOffset.y > 40;
-    if (s !== scrolled) setScrolled(s);
-  };
+  const top = tabRoot || edges.includes('top');
+  const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
   const body = (
-    <View
-      style={{
-        gap: space.xxl,
-        paddingHorizontal: pad,
-        paddingTop: tabRoot ? insets.top + 56 : title ? space.s : space.l,
+    <>
+      {title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} /> : null}
+      <View style={{
+        ...column, gap: space.xl, paddingTop: space.xl,
         paddingBottom: tabRoot ? insets.bottom + 110 : space.huge,
-      }}
-    >
-      {title ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.m, marginBottom: -space.s }}>
-          <Txt variant="display" style={{ flex: 1 }}>
-            {title}
-          </Txt>
-          {headerRight}
-        </View>
-      ) : null}
-      <DemoBanner />
-      {children}
-    </View>
+      }}>
+        <DemoBanner />
+        {headerRight}
+        {children}
+      </View>
+    </>
   );
   return (
-    <SafeAreaView edges={tabRoot ? [] : edges} style={{ flex: 1, backgroundColor: palette.nero }}>
+    <SafeAreaView edges={tabRoot ? [] : edges.filter((edge) => edge !== 'top')} style={{ flex: 1, backgroundColor: palette.nero }}>
+      {top ? (
+        <View style={{ paddingTop: insets.top, backgroundColor: brand.fondo }}>
+          <View style={{
+            ...column, paddingRight: tabRoot ? 78 : space.l, minHeight: 64,
+            paddingVertical: space.s, justifyContent: 'center',
+          }}>
+            <Insegna size="piccola" />
+          </View>
+        </View>
+      ) : null}
       {scroll ? (
         <ScrollView
-          onScroll={tabRoot ? onScroll : undefined}
-          scrollEventThrottle={tabRoot ? 32 : undefined}
           keyboardShouldPersistTaps="handled"
-          contentInsetAdjustmentBehavior="automatic"
+          contentInsetAdjustmentBehavior={top ? 'never' : 'automatic'}
           refreshControl={
             onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.oro} colors={[palette.oro]} /> : undefined
           }
@@ -80,41 +76,11 @@ export function Screen({
           {body}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>{body}</View>
       )}
-      {tabRoot ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden={!scrolled}
-          importantForAccessibility={scrolled ? 'auto' : 'no-hide-descendants'}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: insets.top + 56,
-            paddingTop: insets.top,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: palette.barra,
-            borderBottomWidth: 0.5,
-            borderBottomColor: palette.filetto,
-            opacity: scrolled ? 1 : 0,
-            ...(Platform.OS === 'web'
-              ? ({ backdropFilter: 'blur(24px) saturate(180%)', WebkitBackdropFilter: 'blur(24px) saturate(180%)', transition: 'opacity 0.2s' } as object)
-              : null),
-          }}
-        >
-          {title ? (
-            <Txt weight="600" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, maxWidth: '60%' }}>
-              {title}
-            </Txt>
-          ) : null}
-        </View>
-      ) : null}
       {footer ? (
-        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: palette.barra }}>
-          {footer}
+        <View style={{ backgroundColor: palette.barra, borderTopWidth: 0.5, borderTopColor: palette.filetto }}>
+          <View style={{ ...column, paddingVertical: space.m, gap: space.s }}>{footer}</View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -126,7 +92,7 @@ export function Section({ title, children, action }: { title?: string; children:
   return (
     <View style={{ gap: space.m }}>
       {title || action ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, flexWrap: 'wrap' }}>
           {title ? <SectionTitle>{title}</SectionTitle> : <View />}
           {action}
         </View>

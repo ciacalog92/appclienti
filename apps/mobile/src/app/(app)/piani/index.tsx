@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { BILLING_INTERVALS, BILLING_INTERVAL_LABELS, formatDate, formatEuro, type BillingInterval, type PlanDTO, type SubscriptionDTO } from '@bottega/shared';
 import { errorMessage, post } from '../../../lib/api';
 import { usePlans, useSubscriptions } from '../../../lib/data';
@@ -39,16 +39,11 @@ export default function Piani() {
         {plans.isPending ? <Loading /> : null}
         {plans.error ? <ErrorNote error={plans.error} onRetry={() => plans.refetch()} /> : null}
         {plans.data?.length ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -space.l }}
-            contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}
-          >
+          <View style={{ gap: space.m }}>
             {plans.data.map((p) => (
               <PlanTile key={p.code} plan={p} interval={interval} />
             ))}
-          </ScrollView>
+          </View>
         ) : null}
         <Txt variant="small" tone="tertiary">
           Tocca un piano per vedere tutti i vantaggi e le condizioni.
@@ -60,7 +55,7 @@ export default function Piani() {
   );
 }
 
-/** Scheda compatta di un piano, come quelle dei dispositivi: al tocco apre i dettagli. */
+/** Prezzo e vantaggi rimangono leggibili anche con testo ingrandito. */
 function PlanTile({ plan, interval }: { plan: PlanDTO; interval: BillingInterval }) {
   const price = interval === 'month' ? plan.monthlyCents : plan.yearlyCents;
   const per = interval === 'month' ? 'al mese' : 'all’anno';
@@ -70,29 +65,25 @@ function PlanTile({ plan, interval }: { plan: PlanDTO; interval: BillingInterval
       onPress={() => router.push({ pathname: '/piani/[code]', params: { code: plan.code, interval } })}
       accessibilityLabel={`${plan.name}, ${formatEuro(price)} ${per}, ${n} vantaggi`}
       accessibilityHint="Apre i dettagli del piano"
-      style={{ width: 176, minHeight: 196, gap: space.s }}
+      style={{ gap: space.s }}
     >
-      <IconTile size={44}>
-        <IconShield size={24} />
-      </IconTile>
-      <Txt variant="h3" numberOfLines={1}>
-        {plan.name}
-      </Txt>
-      <Txt weight="600" tabular>
+      <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+        <IconTile size={44}><IconShield size={24} /></IconTile>
+        <Txt variant="h3" weight="700" style={{ flex: 1 }}>{plan.name}</Txt>
+        <IconChevron />
+      </View>
+      <Txt variant="h2" weight="700" tabular>
         {formatEuro(price)}{' '}
         <Txt variant="small" tone="secondary">
           {per}
         </Txt>
       </Txt>
-      <Txt variant="small" tone="secondary" numberOfLines={2} style={{ flex: 1 }}>
+      <Txt variant="small" tone="secondary">
         {plan.tagline}
       </Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Txt variant="small" tone="gold" weight="600">
-          {n === 1 ? '1 vantaggio' : `${n} vantaggi`}
-        </Txt>
-        <IconChevron color={palette.oro} />
-      </View>
+      <Txt variant="small" tone="gold" weight="600">
+        {n === 1 ? '1 vantaggio' : `${n} vantaggi`}
+      </Txt>
     </Card>
   );
 }

@@ -1,11 +1,12 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentType } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../../lib/auth';
 import { useUnreadCount } from '../../../lib/data';
-import { palette, space } from '../../../theme/tokens';
+import { brand, palette, space } from '../../../theme/tokens';
 import {
+  contentWidth,
   IconBottega,
   IconChat,
   IconDevice,
@@ -41,6 +42,8 @@ const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)', WebkitBack
  */
 function MenuBar({ state, navigateToTab }: BarProps) {
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale > 1.15;
   const { user } = useAuth();
   const unread = useUnreadCount();
   const current = state.routes[state.index]?.name;
@@ -67,29 +70,29 @@ function MenuBar({ state, navigateToTab }: BarProps) {
         hitSlop={6}
         style={({ pressed }) => ({
           position: 'absolute',
-          top: insets.top + 6,
-          right: space.l,
+          top: insets.top + 10,
+          right: Math.max(0, (width - contentWidth) / 2) + space.l,
           zIndex: 20,
           width: 44,
           height: 44,
           borderRadius: 22,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: pressed ? palette.premuto : palette.barra,
+          backgroundColor: pressed ? brand.bordo : brand.pannello,
           borderWidth: onProfile ? 2 : 0.5,
-          borderColor: onProfile ? palette.oro : palette.filetto,
+          borderColor: onProfile ? brand.oro : brand.bordo,
           boxShadow: palette.ombra,
           ...blur,
         })}
       >
         {initials ? (
-          <Txt weight="700" style={{ fontSize: 16, lineHeight: 20 }}>
+          <Txt weight="700" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: brand.oro, fontSize: 16, lineHeight: 20 }}>
             {initials}
           </Txt>
         ) : (
-          <IconPerson size={24} color={palette.avorio} />
+          <IconPerson size={24} color={brand.oro} />
         )}
-        {count ? <View style={{ position: 'absolute', top: 1, right: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: palette.nero }} /> : null}
+        {count ? <View style={{ position: 'absolute', top: 1, right: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: brand.fondo }} /> : null}
       </Pressable>
 
       <View
@@ -106,10 +109,10 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           flexDirection: 'row',
           padding: 6,
           gap: 4,
-          borderRadius: 999,
-          backgroundColor: palette.barra,
+          borderRadius: 23,
+          backgroundColor: brand.fondo,
           borderWidth: 0.5,
-          borderColor: palette.filetto,
+          borderColor: brand.bordo,
           boxShadow: palette.ombra,
           ...blur,
         }}
@@ -126,15 +129,24 @@ function MenuBar({ state, navigateToTab }: BarProps) {
               style={({ pressed }) => ({
                 flex: 1,
                 minHeight: 54,
-                borderRadius: 999,
+                borderRadius: 17,
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 2,
-                backgroundColor: on ? palette.neroRialzato2 : pressed ? palette.neroRialzato : 'transparent',
+                borderWidth: 1,
+                borderColor: on ? brand.bordo : 'transparent',
+                backgroundColor: on ? brand.pannello : pressed ? brand.riflesso : 'transparent',
               })}
             >
-              <Icon size={24} color={on ? palette.oro : palette.avorio} />
-              <Txt variant="caption" weight="600" numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, color: on ? palette.oro : palette.avorio }}>
+              <Icon size={24} color={on ? brand.oro : brand.secondario} />
+              <Txt
+                variant="caption"
+                weight={on ? '700' : '500'}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                style={{ fontSize: compact ? 11 : 12, lineHeight: 16, color: on ? brand.oro : brand.secondario }}
+              >
                 {title}
               </Txt>
             </Pressable>

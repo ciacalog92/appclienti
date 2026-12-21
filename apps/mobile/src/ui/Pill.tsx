@@ -10,10 +10,10 @@ export function Pill({ label, kind = 'neutral' }: { label: string; kind?: Kind }
     neutral: { bg: palette.oroVelo, tone: 'gold' as const },
     action: { bg: palette.sienaVelo, tone: 'alert' as const },
     success: { bg: palette.verdeVelo, tone: 'success' as const },
-    demo: { bg: palette.oro, tone: 'onGold' as const },
+    demo: { bg: palette.oroPieno, tone: 'onGold' as const },
   }[kind];
   return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: s.bg, borderRadius: radius.chip, paddingHorizontal: space.s + 2, paddingVertical: 3 }}>
+    <View style={{ alignSelf: 'flex-start', flexShrink: 1, backgroundColor: s.bg, borderRadius: radius.chip, paddingHorizontal: space.s + 2, paddingVertical: 3 }}>
       <Txt variant="caption" tone={s.tone} weight="600">
         {label}
       </Txt>

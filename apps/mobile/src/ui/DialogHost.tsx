@@ -39,13 +39,13 @@ export function DialogHost() {
   );
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => close(false)}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)', padding: space.xxl }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,15,21,0.65)', padding: space.xxl }}>
         <View
           accessibilityViewIsModal
           accessibilityRole="alert"
-          style={{ width: '100%', maxWidth: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: palette.neroRialzato }}
+          style={{ width: '100%', maxWidth: 390, borderRadius: 22, overflow: 'hidden', backgroundColor: palette.neroRialzato }}
         >
-          <View style={{ padding: space.l, gap: space.xs, alignItems: 'center' }}>
+          <View style={{ padding: space.xl, gap: space.s, alignItems: 'center' }}>
             <Txt weight="600" align="center">
               {req.title}
             </Txt>

@@ -1,0 +1,37 @@
+# Bottega Tech Siena · Interfaccia clienti
+
+Il tema Studio è applicato al progetto Expo in `apps/mobile`. Le 36 schermate usano il contenitore `Screen`. La testata e la barra delle sezioni restano antracite, mentre i contenuti seguono la preferenza di sistema, Giorno o Notte. Il profilo consente anche di attivare il testo grande.
+
+## Componenti
+
+- `src/theme/tokens.ts` definisce i colori semantici, la tipografia, le dimensioni minime e i raggi. `brand` contiene le combinazioni per le superfici antracite.
+- `src/ui/Cornice.tsx` contiene il marchio, la testata illustrata e il profilo di Siena. Il telefono è decorativo e viene nascosto quando il testo richiede più spazio.
+- `src/ui/Screen.tsx` gestisce le aree sicure, i contenuti e le azioni fisse. `src/app/(app)/(tabs)/_layout.tsx` gestisce la barra e il profilo.
+- `scripts/render-icons.mjs` rigenera le icone native, splash e web. Utilizza Playwright con Chromium già disponibili. Per indicare un eseguibile locale è possibile impostare `CHROMIUM_PATH`.
+
+## Verifiche
+
+Con Node 22.6 o successivo, dalla radice del repository, si possono eseguire senza backend o dipendenze aggiuntive i controlli seguenti.
+
+```sh
+node --experimental-strip-types apps/mobile/scripts/check-studio.mjs
+node apps/mobile/scripts/check-no-prices.mjs
+```
+
+Per lint e verifica TypeScript servono le dipendenze del monorepo definite in `package-lock.json`, incluse [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) e [TypeScript](https://www.npmjs.com/package/typescript). In un ambiente già predisposto eseguire i comandi seguenti.
+
+```sh
+npm run typecheck -w @bottega/mobile
+npm run lint -w @bottega/mobile
+```
+
+Per la prova visiva seguire il README di progetto in un ambiente demo isolato. Impostare solo l'API di test prima di avviare `npm run dev:mobile`. Verificare che siano visibili il badge Demo e l'avviso sui dati di prova. Il ramo mantiene le integrazioni dell'app originale. Il cambio di tema da solo non abilita la modalità demo.
+
+- Controllare l'accesso, la Home, le quattro sezioni della barra e il profilo con entrambi i temi e testo grande.
+- Provare il collegamento da ricevuta e da link QR di prova, gli errori, la cronologia e il QR di ritiro se fornito dall'API. Il QR di ritiro rimane scuro su fondo chiaro.
+- Controllare i piani mensili e annuali, i documenti e le schermate di assistenza senza inviare messaggi o eseguire pagamenti. Importi, disponibilità e stati rimangono dati del backend.
+- Verificare le etichette con VoiceOver e TalkBack e il focus da tastiera sul web.
+
+## Pubblicazione
+
+Il ramo `codex/studio-area-clienti` è escluso dai deploy automatici di Vercel tramite una regola mirata in `vercel.json`. Le impostazioni degli altri rami restano invariate.

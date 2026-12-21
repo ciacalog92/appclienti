@@ -21,7 +21,7 @@ export function Choices<T extends string>({
   const t = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.s }}>
-      <Txt variant="small" tone="secondary" weight="500" style={{ marginLeft: 4 }}>
+      <Txt variant="small" weight="600" style={{ marginLeft: 2 }}>
         {label}
       </Txt>
       {wrap ? (
@@ -42,7 +42,8 @@ export function Choices<T extends string>({
                   paddingVertical: space.s,
                   borderRadius: radius.campo,
                   borderWidth: 1.5,
-                  borderColor: selected ? palette.oro : 'transparent',
+                  maxWidth: '100%',
+                  borderColor: selected ? palette.oro : palette.bordoCampo,
                   backgroundColor: selected ? palette.oroVelo : pressed ? palette.neroRialzato2 : palette.neroRialzato,
                 })}
               >
@@ -125,15 +126,15 @@ export function Checkbox({
           width: 24 * t.scale,
           height: 24 * t.scale,
           marginTop: 0,
-          borderRadius: 12 * t.scale,
+          borderRadius: 7 * t.scale,
           borderWidth: checked ? 0 : 1.5,
           borderColor: palette.avorioTenue,
-          backgroundColor: checked ? palette.oro : 'transparent',
+          backgroundColor: checked ? palette.oroPieno : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {checked ? <IconCheck size={15 * t.scale} /> : null}
+        {checked ? <IconCheck size={15 * t.scale} color={palette.suOro} /> : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt>{label}</Txt>
@@ -178,8 +179,8 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        trackColor={{ false: palette.interruttore, true: palette.oroPieno }}
-        thumbColor="#FFFFFF"
+        trackColor={{ false: palette.interruttore, true: palette.oro }}
+        thumbColor={value ? palette.nero : "#FFFFFF"}
         ios_backgroundColor={palette.interruttore}
       />
     </View>

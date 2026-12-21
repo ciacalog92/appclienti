@@ -16,7 +16,7 @@ export function Field({ label, hint, error, style, multiline, onFocus, onBlur, .
   const id = useId();
   return (
     <View style={{ gap: space.xs }}>
-      <Txt nativeID={`${id}-label`} variant="small" tone="secondary" weight="500" style={{ marginLeft: 4 }}>
+      <Txt nativeID={`${id}-label`} variant="small" weight="600" style={{ marginLeft: 2, marginBottom: 3 }}>
         {label}
       </Txt>
       <TextInput
@@ -45,8 +45,8 @@ export function Field({ label, hint, error, style, multiline, onFocus, onBlur, .
             color: palette.avorio,
             backgroundColor: palette.neroRialzato,
             borderRadius: radius.campo,
-            borderWidth: 1.5,
-            borderColor: error ? palette.sienaSulNero : focused ? palette.oro : 'transparent',
+            borderWidth: focused ? 2 : 1,
+            borderColor: error ? palette.sienaSulNero : focused ? palette.oro : palette.bordoCampo,
           },
           Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
           style,

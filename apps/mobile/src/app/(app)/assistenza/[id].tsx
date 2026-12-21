@@ -65,8 +65,10 @@ export default function Conversazione() {
                 gap: space.xs,
                 padding: space.m,
                 borderRadius: radius.carta,
-                backgroundColor: system ? 'transparent' : mine ? palette.neroRialzato : palette.carta,
-                borderWidth: mine ? 1 : 0,
+                backgroundColor: system ? 'transparent' : mine ? palette.oroVelo : palette.carta,
+                borderBottomRightRadius: mine ? space.xs : radius.carta,
+                borderBottomLeftRadius: mine ? radius.carta : space.xs,
+                borderWidth: system ? 0 : 0.5,
                 borderColor: palette.filetto,
               }}
             >

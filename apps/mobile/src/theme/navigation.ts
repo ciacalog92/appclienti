@@ -1,10 +1,12 @@
-import { palette } from './tokens';
+import { brand, palette } from './tokens';
 
-/** Intestazioni delle schermate di dettaglio, come la barra di navigazione di iOS. */
+/** La testata resta antracite anche quando il contenuto è chiaro. */
 export const headerOptions = () => ({
-  headerStyle: { backgroundColor: palette.nero },
-  headerTintColor: palette.oro,
-  headerTitleStyle: { color: palette.avorio, fontSize: 17, fontWeight: '600' as const },
+  headerStyle: { backgroundColor: brand.fondo },
+  headerTintColor: brand.oro,
+  headerTitleStyle: { color: brand.testo, fontSize: 17, fontWeight: '600' as const },
+  headerLargeTitleStyle: { color: brand.testo, fontWeight: '700' as const },
+  headerLargeStyle: { backgroundColor: brand.fondo },
   headerShadowVisible: false,
   headerBackButtonDisplayMode: 'default' as const,
   headerBackTitle: 'Indietro',

@@ -7,7 +7,7 @@ import { Txt } from './Txt';
 /** Passo numerato di un percorso (prenotazione, acquisto piano). */
 export function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: ReactNode }) {
   const t = useTheme();
-  const size = 28 * t.scale;
+  const size = 32 * t.scale;
   return (
     <View style={{ gap: space.m }}>
       <View accessible accessibilityRole="header" accessibilityLabel={`Passo ${n}: ${title}${done ? ', completato' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -16,12 +16,12 @@ export function Step({ n, title, done, children }: { n: number; title: string; d
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: done ? palette.oro : palette.oroVelo,
+            backgroundColor: done ? palette.oroPieno : palette.oroVelo,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Txt variant="small" weight="700" tone={done ? 'onGold' : 'gold'} tabular>
+          <Txt variant="small" weight="700" maxFontSizeMultiplier={1.3} tone={done ? 'onGold' : 'gold'} tabular>
             {String(n)}
           </Txt>
         </View>

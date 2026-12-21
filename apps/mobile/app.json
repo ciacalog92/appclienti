@@ -7,8 +7,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#000000",
-    "primaryColor": "#C9A24B",
+    "backgroundColor": "#141518",
+    "primaryColor": "#F6C66E",
     "ios": {
       "bundleIdentifier": "it.bottegatech.clienti",
       "supportsTablet": true,
@@ -20,7 +20,7 @@
     "android": {
       "package": "it.bottegatech.clienti",
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#141518",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,7 +40,7 @@
       [
         "expo-notifications",
         {
-          "color": "#C9A24B"
+          "color": "#F6C66E"
         }
       ],
       [
@@ -48,7 +48,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#000000"
+          "backgroundColor": "#141518"
         }
       ],
       "expo-font"

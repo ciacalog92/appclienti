@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/studio-area-clienti": false } },
   "installCommand": "npx --yes npm@11 install --include=dev",
   "buildCommand": "node scripts/build-vercel.mjs",
   "framework": null,

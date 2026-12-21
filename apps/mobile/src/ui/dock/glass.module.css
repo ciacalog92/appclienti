@@ -1,0 +1,140 @@
+.dock {
+  --spring: cubic-bezier(.22, .85, .27, 1.1);
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  box-sizing: border-box;
+  height: 70px;
+  border-radius: 100px;
+  color: #f0f0f4;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(168deg, rgba(255,255,255,.09), transparent 38%, rgba(0,0,0,.12)), rgba(16,17,21,.89);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  backdrop-filter: saturate(170%) blur(22px);
+  box-shadow: inset 0 1px 1px #ffffff57, inset 0 -1px 1px #ffffff24,
+              inset 0 0 0 1px #ffffff14, 0 3px 6px #10101629, 0 10px 24px #12131938;
+  transition: width 350ms var(--spring), height 300ms var(--spring);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dock[data-small=true] { height: 54px }
+.track, .tab, .toggle {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  touch-action: none;
+}
+.track { flex: 1; isolation: isolate }
+.tab, .toggle {
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50px;
+  background: transparent;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  outline-offset: -2px;
+  transition: color .14s, background-color .18s;
+}
+.tab {
+  flex: 1;
+  font-size: var(--label);
+  letter-spacing: -.012em;
+  font-weight: 500;
+  line-height: 14px;
+}
+.tab svg, .tab span { position: absolute; pointer-events: none; transition: transform 320ms var(--spring), opacity .14s }
+.tab svg { transform: translateY(-8.5px) }
+.tab span { transform: translateY(12px); white-space: nowrap }
+.tab[data-lit=true] { color: #ffdd96; font-weight: 650 }
+.tab[data-lit=true] svg { transform: translateY(-9px) scale(1.09) }
+.dock[data-small=true] .tab span { transform: translateY(18px) scale(.8); opacity: 0 }
+.dock[data-small=true] .tab svg { transform: scale(.93) }
+.dock[data-small=true] .tab[data-lit=true] svg { transform: scale(1.05) }
+
+.toggle { flex: none; touch-action: manipulation; color: #e6e5e3 }
+.toggle::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 21px;
+  width: 1px;
+  background: #ffffff3b;
+}
+.toggle svg { transition: transform 330ms var(--spring) }
+.dock[data-small=true] .toggle svg { transform: rotate(180deg) }
+.tab:focus-visible, .toggle:focus-visible { outline: 2px solid #ffdc91 }
+@media (hover: hover) {
+  .track[data-drag=false] .tab[data-lit=false]:hover, .toggle:hover { background-color: #ffffff12 }
+}
+
+/* Lo spostamento e la deformazione hanno tempi separati. */
+.slider {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--slot);
+  transform: translate3d(var(--finger, var(--at)),0,0);
+  pointer-events: none;
+  transition: transform 410ms cubic-bezier(.2,.82,.22,1.08), opacity .18s;
+  will-change: transform;
+}
+.slider[data-visible=false] { opacity: 0 }
+.lens {
+  position: absolute;
+  inset: 0;
+  border-radius: 70px;
+  background:
+    radial-gradient(ellipse at var(--shine, 27%) 0%, #fff8df55, transparent 34%),
+    radial-gradient(ellipse at 75% 115%, #ffce7e69, transparent 47%),
+    linear-gradient(145deg, #ffe1aa3d, #f8f6e90f 45%, #eeb36730);
+  box-shadow:
+    inset 0 1.5px 1px -.5px #fffceeec, inset 0 -1.5px 1px -.5px #ffe2afbd,
+    inset 1.5px 0 1px -.5px #ffffff6b, inset -1.5px 0 1px -.5px #ffffff4d,
+    inset 0 0 9px #ffe5b841, 0 4px 10px #00000052;
+  transition: transform 370ms cubic-bezier(.22, 1.52, .35, 1), box-shadow .22s;
+}
+.lens::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background:
+    linear-gradient(118deg, transparent 27%, #ffffff29 41%, transparent 49%),
+    linear-gradient(142deg, #ffffff35, transparent 25%, transparent 76%, #fff8e426);
+  background-size: 220% 100%, 100% 100%;
+  background-position: var(--glint) center, center;
+  transition: background-position .46s cubic-bezier(.15,.64,.26,1);
+}
+.track[data-drag=true] .lens::before {
+  background-position: var(--shine) center, center;
+  transition: none;
+}
+.track[data-drag=true] { cursor: grabbing }
+.track[data-drag=true] .slider { transition: none }
+.track[data-drag=true] .lens {
+  transform: translateY(-3px) scale(1.1, 1.14);
+  transition: transform 140ms ease-out;
+  box-shadow: inset 0 1.5px 1px #fff, inset 0 -1px 2px #ffe4a8,
+              inset 0 0 0 1px #fff9, inset 0 0 9px #ffd59166, 0 8px 18px #0007;
+}
+.track[data-drag=true] .tab { cursor: grabbing }
+.track[data-drag=true] .tab[data-lit=true] { transform: translateY(-3px) scale(1.06) }
+@media (prefers-reduced-motion: reduce) {
+  .dock, .dock *, .lens::before { transition: none !important }
+  .track[data-drag=true] .lens, .track[data-drag=true] .tab[data-lit=true] { transform: none }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .dock { background: #141518 }
+  .lens { background: #382e1f; outline: 1px solid #ffda92 }
+}
+@media (forced-colors: active) {
+  .lens { outline: 2px solid Highlight }
+  .tab[aria-selected=true] { color: Highlight }
+}

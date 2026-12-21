@@ -9,12 +9,22 @@ Il tema Studio è applicato al progetto Expo in `apps/mobile`. Le 36 schermate u
 - `src/ui/Screen.tsx` gestisce le aree sicure, i contenuti e le azioni fisse. `src/app/(app)/(tabs)/_layout.tsx` gestisce la barra e il profilo.
 - `scripts/render-icons.mjs` rigenera le icone native, splash e web. Utilizza Playwright con Chromium già disponibili. Per indicare un eseguibile locale è possibile impostare `CHROMIUM_PATH`.
 
+## Dock in vetro
+
+Il pulsante con la freccia a destra passa dalla barra con etichette a quella compatta, con le quattro icone ancora attive. Si può anche scorrere sulla barra verso il basso per ridurla e verso l’alto per espanderla.
+
+Tocca una scheda o trascina la bolla. Durante il gesto l’icona evidenziata indica la destinazione. Al rilascio si apre la scheda più vicina. Se il gesto viene annullato resta aperta la schermata iniziale. Il pulsante del profilo rimane separato.
+
+- Sul web, usa Tab per raggiungere il dock. Le frecce orizzontali cambiano scheda, Home ed End vanno agli estremi. Un altro Tab raggiunge il comando di riduzione.
+- In `src/ui/dock` il file `model.ts` contiene le misure e le coordinate condivise. `GlassDock.web.tsx` e `glass.module.css` gestiscono il vetro e il puntatore. `GlassDock.tsx` usa Animated, PanResponder e SVG su iOS e Android. Il movimento segue la preferenza di sistema per la riduzione delle animazioni.
+
 ## Verifiche
 
 Con Node 22.6 o successivo, dalla radice del repository, si possono eseguire senza backend o dipendenze aggiuntive i controlli seguenti.
 
 ```sh
 node --experimental-strip-types apps/mobile/scripts/check-studio.mjs
+node --experimental-strip-types apps/mobile/scripts/check-dock.mjs
 node apps/mobile/scripts/check-no-prices.mjs
 ```
 

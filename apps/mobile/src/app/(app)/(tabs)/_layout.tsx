@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentType } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassDock } from '../../../ui/dock/GlassDock';
 import { useAuth } from '../../../lib/auth';
 import { useUnreadCount } from '../../../lib/data';
 import { brand, palette, space } from '../../../theme/tokens';
@@ -42,8 +43,7 @@ const blur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(24px)', WebkitBack
  */
 function MenuBar({ state, navigateToTab }: BarProps) {
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 360 || fontScale > 1.15;
+  const { width } = useWindowDimensions();
   const { user } = useAuth();
   const unread = useUnreadCount();
   const current = state.routes[state.index]?.name;
@@ -95,64 +95,12 @@ function MenuBar({ state, navigateToTab }: BarProps) {
         {count ? <View style={{ position: 'absolute', top: 1, right: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: brand.fondo }} /> : null}
       </Pressable>
 
-      <View
-        accessibilityRole="tablist"
-        style={{
-          position: 'absolute',
-          left: space.l,
-          right: space.l,
-          bottom: insets.bottom + 12,
-          zIndex: 10,
-          alignSelf: 'center',
-          maxWidth: 520,
-          marginHorizontal: 'auto',
-          flexDirection: 'row',
-          padding: 6,
-          gap: 4,
-          borderRadius: 23,
-          backgroundColor: brand.fondo,
-          borderWidth: 0.5,
-          borderColor: brand.bordo,
-          boxShadow: palette.ombra,
-          ...blur,
-        }}
-      >
-        {BAR.map(({ name, title, Icon }) => {
-          const on = name === current;
-          return (
-            <Pressable
-              key={name}
-              onPress={() => navigate(name)}
-              accessibilityRole="tab"
-              accessibilityLabel={title}
-              accessibilityState={{ selected: on }}
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: 54,
-                borderRadius: 17,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 2,
-                borderWidth: 1,
-                borderColor: on ? brand.bordo : 'transparent',
-                backgroundColor: on ? brand.pannello : pressed ? brand.riflesso : 'transparent',
-              })}
-            >
-              <Icon size={24} color={on ? brand.oro : brand.secondario} />
-              <Txt
-                variant="caption"
-                weight={on ? '700' : '500'}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-                style={{ fontSize: compact ? 11 : 12, lineHeight: 16, color: on ? brand.oro : brand.secondario }}
-              >
-                {title}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      <GlassDock
+        items={BAR}
+        active={BAR.findIndex(({ name }) => name === current)}
+        bottom={insets.bottom + 12}
+        select={(index) => navigate(BAR[index].name)}
+      />
     </>
   );
 }

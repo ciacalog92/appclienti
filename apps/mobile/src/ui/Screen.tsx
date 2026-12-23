@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-na
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { brand, palette, space } from '../theme/tokens';
 import { contentWidth, Insegna, StudioHeader } from './Cornice';
+import { DockScrollView } from './dock/DockScroll';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 
@@ -37,6 +38,7 @@ export function Screen({
   tabRoot?: boolean;
 } & Pick<ScrollViewProps, 'keyboardShouldPersistTaps'>) {
   const insets = useSafeAreaInsets();
+  const ContentScroll = tabRoot ? DockScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
   const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
   const body = (
@@ -65,7 +67,7 @@ export function Screen({
         </View>
       ) : null}
       {scroll ? (
-        <ScrollView
+        <ContentScroll
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior={top ? 'never' : 'automatic'}
           refreshControl={
@@ -74,7 +76,7 @@ export function Screen({
           {...rest}
         >
           {body}
-        </ScrollView>
+        </ContentScroll>
       ) : (
         <View style={{ flex: 1 }}>{body}</View>
       )}

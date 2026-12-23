@@ -26,3 +26,32 @@ export function axisFor(dx: number, dy: number) {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return null;
   return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 }
+
+/** Ogni scheda conserva la sua direzione di lettura. Misure in punti logici. */
+export function createDockScrollTracker() {
+  let last = 0;
+  let travel = 0;
+  let compact = false;
+
+  return {
+    resume() {
+      travel = 0;
+      return compact;
+    },
+    update(offset: number, maxOffset: number): boolean | null {
+      // I rimbalzi elastici oltre gli estremi non sono cambi di direzione.
+      const y = Math.max(0, Math.min(offset, maxOffset));
+      const delta = y - last;
+      last = y;
+      if (!delta) return null;
+      travel = travel * delta < 0 ? delta : travel + delta;
+
+      // Bastano pochi punti per richiamare le etichette mentre si risale.
+      if (delta < 0 && (travel <= -12 || y <= 2)) compact = false;
+      else if (travel >= 24 && y >= 32) compact = true;
+      else return null;
+      travel = 0;
+      return compact;
+    },
+  };
+}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { axisFor, dockWidth, edge, tabPosition, toggleWidth } from '../src/ui/dock/model.ts';
+import { axisFor, createDockScrollTracker, dockWidth, edge, tabPosition, toggleWidth } from '../src/ui/dock/model.ts';
 
 assert.equal(axisFor(2, 4), null);
 assert.equal(axisFor(5, 1), 'x');
@@ -30,3 +30,31 @@ for (const viewport of [320, 360, 375, 390, 430, 768]) {
   }
 }
 console.log('Dock verificato su sei larghezze in entrambe le modalità.');
+
+const home = createDockScrollTracker();
+const scroll = (y) => home.update(y, 220);
+assert.equal(home.resume(), false);
+assert.equal(scroll(-50), null); // Rimbalzo in alto
+assert.equal(scroll(0), null);
+assert.equal(scroll(10), null);
+assert.equal(scroll(22), null);
+assert.equal(scroll(32), true);
+assert.equal(scroll(31), null);
+assert.equal(scroll(35), null);
+assert.equal(scroll(29), null);
+assert.equal(scroll(23), false); // Risalita anche lontano dalla cima
+assert.equal(scroll(120), true);
+assert.equal(scroll(250), true);
+assert.equal(scroll(225), null);
+assert.equal(scroll(220), null); // Il rientro dal rimbalzo non espande il dock
+assert.equal(scroll(215), null);
+const other = createDockScrollTracker();
+assert.equal(other.resume(), false);
+assert.equal(other.update(100, 0), null);
+assert.equal(other.update(12, 12), null);
+assert.equal(home.resume(), true);
+assert.equal(scroll(208), null); // Nessuna deriva della scheda precedente
+assert.equal(scroll(200), false);
+assert.equal(scroll(8), false);
+assert.equal(scroll(0), false);
+console.log('Scorrimento, inversioni brevi, rimbalzi e cambio scheda verificati.');

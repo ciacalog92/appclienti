@@ -11,6 +11,10 @@ Il tema Studio è applicato al progetto Expo in `apps/mobile`. Le 36 schermate u
 
 ## Dock in vetro
 
+Nelle quattro sezioni e nel profilo il dock si riduce mentre scorri verso il basso. Le etichette tornano quando risali. Ogni scheda conserva la sua modalità automatica. Se usi il comando manuale, la scelta resta attiva anche cambiando scheda fino al prossimo scorrimento significativo.
+
+Il componente `DockScrollView` osserva solo lo scorrimento verticale della pagina attiva. In discesa richiede 24 punti di movimento e almeno 32 punti di distanza dalla cima. In risalita bastano 12 punti o il ritorno in cima. I rimbalzi oltre il contenuto e il trascinamento orizzontale delle schede dei dispositivi non cambiano la dimensione del dock.
+
 Il pulsante con la freccia a destra passa dalla barra con etichette a quella compatta, con le quattro icone ancora attive. Si può anche scorrere sulla barra verso il basso per ridurla e verso l’alto per espanderla.
 
 Tocca una scheda o trascina la bolla. Durante il gesto l’icona evidenziata indica la destinazione. Al rilascio si apre la scheda più vicina. Se il gesto viene annullato resta aperta la schermata iniziale. Il pulsante del profilo rimane separato.
@@ -38,6 +42,7 @@ npm run lint -w @bottega/mobile
 Per la prova visiva seguire il README di progetto in un ambiente demo isolato. Impostare solo l'API di test prima di avviare `npm run dev:mobile`. Verificare che siano visibili il badge Demo e l'avviso sui dati di prova. Il ramo mantiene le integrazioni dell'app originale. Il cambio di tema da solo non abilita la modalità demo.
 
 - Controllare l'accesso, la Home, le quattro sezioni della barra e il profilo con entrambi i temi e testo grande.
+- Scorrere in entrambe le direzioni, anche senza tornare in cima. Controllare che la bolla resti allineata all’icona selezionata e che con movimento ridotto il cambio sia immediato. Ripetere dopo un cambio di scheda.
 - Provare il collegamento da ricevuta e da link QR di prova, gli errori, la cronologia e il QR di ritiro se fornito dall'API. Il QR di ritiro rimane scuro su fondo chiaro.
 - Controllare i piani mensili e annuali, i documenti e le schermate di assistenza senza inviare messaggi o eseguire pagamenti. Importi, disponibilità e stati rimangono dati del backend.
 - Verificare le etichette con VoiceOver e TalkBack e il focus da tastiera sul web.

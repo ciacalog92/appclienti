@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo, Animated, LayoutAnimation, PanResponder, Pressable, StyleSheet,
   useWindowDimensions, View, type PanResponderGestureState,
@@ -6,7 +6,17 @@ import {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { brand } from '../../theme/tokens';
 import { Txt } from '../Txt';
+import { useDockSize } from './DockScroll';
 import { axisFor, dockWidth, edge, tabPosition, toggleWidth, type DockProps } from './model';
+
+function animateResize() {
+  LayoutAnimation.configureNext({
+    duration: 360,
+    update: { type: 'spring', springDamping: 0.88 },
+    create: { type: 'easeOut', property: 'opacity', duration: 160, delay: 100 },
+    delete: { type: 'easeOut', property: 'opacity', duration: 110 },
+  });
+}
 
 function Lens({ width, height }: { width: number; height: number }) {
   return (
@@ -32,17 +42,17 @@ function Lens({ width, height }: { width: number; height: number }) {
 
 export function GlassDock({ items, active, select, bottom }: DockProps) {
   const { width, fontScale } = useWindowDimensions();
-  const [small, setSmall] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const [reduce, setReduce] = useState(true);
   const position = useRef(new Animated.Value(Math.max(0, active))).current;
   const lift = useRef(new Animated.Value(0)).current;
+  const axis = useRef<ReturnType<typeof axisFor>>(null);
+  const [small, collapse] = useDockSize(axis, reduce ? undefined : animateResize);
   const size = dockWidth(width, items.length, small);
   const cell = (size - edge * 2 - toggleWidth) / items.length;
   const height = small ? 44 : 60;
   const current = preview ?? active;
   const dragging = preview !== null;
-  const axis = useRef<ReturnType<typeof axisFor>>(null);
 
   useEffect(() => {
     let alive = true;
@@ -61,12 +71,6 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
     if (reduce) lift.setValue(0);
     else Animated.spring(lift, { toValue: dragging ? 1 : 0, stiffness: 370, damping: 23, useNativeDriver: true }).start();
   }, [dragging, reduce, lift]);
-
-  const collapse = useCallback((value: boolean) => {
-    if (value === small) return;
-    if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setSmall(value);
-  }, [small, reduce]);
 
   // I tocchi brevi restano ai Pressable, la pista prende in carico solo i trascinamenti.
   const pan = useMemo(() => {

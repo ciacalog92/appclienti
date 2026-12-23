@@ -15,13 +15,17 @@
   backdrop-filter: saturate(170%) blur(22px);
   box-shadow: inset 0 1px 1px #ffffff57, inset 0 -1px 1px #ffffff24,
               inset 0 0 0 1px #ffffff14, 0 3px 6px #10101629, 0 10px 24px #12131938;
-  transition: width 350ms var(--spring), height 300ms var(--spring);
+  transition: width 400ms var(--spring), height 350ms var(--spring), box-shadow 360ms ease;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.dock[data-small=true] { height: 54px }
+.dock[data-small=true] {
+  height: 54px;
+  box-shadow: inset 0 1px 1px #ffffff6b, inset 0 -1px 1px #ffffff29,
+              inset 0 0 0 1px #ffffff1a, 0 2px 5px #10101624, 0 6px 16px #1213192e;
+}
 .track, .tab, .toggle {
   display: flex;
   position: relative;
@@ -53,6 +57,7 @@
 .tab svg, .tab span { position: absolute; pointer-events: none; transition: transform 320ms var(--spring), opacity .14s }
 .tab svg { transform: translateY(-8.5px) }
 .tab span { transform: translateY(12px); white-space: nowrap }
+.dock[data-small=false] .tab span { transition-delay: 0s, 100ms }
 .tab[data-lit=true] { color: #ffdd96; font-weight: 650 }
 .tab[data-lit=true] svg { transform: translateY(-9px) scale(1.09) }
 .dock[data-small=true] .tab span { transform: translateY(18px) scale(.8); opacity: 0 }
@@ -112,6 +117,7 @@
   background-position: var(--glint) center, center;
   transition: background-position .46s cubic-bezier(.15,.64,.26,1);
 }
+.dock[data-small=true] .lens::before { background-position: calc(100% - var(--glint)) center, center }
 .track[data-drag=true] .lens::before {
   background-position: var(--shine) center, center;
   transition: none;

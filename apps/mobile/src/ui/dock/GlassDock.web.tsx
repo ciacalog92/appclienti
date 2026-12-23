@@ -1,6 +1,7 @@
 /// <reference types="expo/types" />
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useDockSize } from './DockScroll';
 import { axisFor, dockWidth, edge, tabPosition, toggleWidth, type DockProps } from './model';
 import css from './glass.module.css';
 
@@ -15,10 +16,10 @@ type Gesture = {
 
 export function GlassDock({ items, active, select, bottom }: DockProps) {
   const { width } = useWindowDimensions();
-  const [small, setSmall] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const [small, setSmall] = useDockSize(gesture);
   const count = items.length;
   const lit = preview ?? active;
   const size = dockWidth(width, count, small);
@@ -58,7 +59,9 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
     if (!g || g.id !== e.pointerId) return;
     g.axis ??= axisFor(e.clientX - g.startX, e.clientY - g.startY);
     if (g.axis !== 'x') return;
-    const pos = tabPosition(e.clientX - g.left, g.width, count);
+    // La larghezza può essere ancora in transizione al primo contatto.
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const pos = tabPosition(e.clientX - left, width, count);
     // Aggiornamento continuo sul livello composito, senza navigare a ogni pixel.
     e.currentTarget.style.setProperty('--finger', pos * 100 + '%');
     e.currentTarget.style.setProperty('--shine', 75 - (pos * 54) / (count - 1) + '%');
@@ -75,7 +78,8 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
     if (axis === 'y') {
       if (Math.abs(dy) >= 24) setSmall(dy > 0);
     } else if (Math.abs(dy) < 84) {
-      choose(Math.round(tabPosition(e.clientX - g.left, g.width, count)));
+      const { left, width } = axis === 'x' ? e.currentTarget.getBoundingClientRect() : g;
+      choose(Math.round(tabPosition(e.clientX - left, width, count)));
     }
   }
 

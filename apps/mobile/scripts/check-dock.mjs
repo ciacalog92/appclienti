@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { axisFor, createDockScrollTracker, dockWidth, edge, tabPosition, toggleWidth } from '../src/ui/dock/model.ts';
+import { axisFor, createDockScrollTracker, dockWidth, edge, lensStretch, tabPosition, toggleWidth } from '../src/ui/dock/model.ts';
 
 assert.equal(axisFor(2, 4), null);
 assert.equal(axisFor(5, 1), 'x');
@@ -13,6 +13,13 @@ for (const viewport of [320, 360, 375, 390, 430, 768]) {
   for (const small of [true, false]) {
     const track = dockWidth(viewport, count, small) - edge * 2 - toggleWidth;
     const slot = track / count;
+    const dock = dockWidth(viewport, count, small);
+    const stretch = lensStretch(viewport, dock, slot, small);
+    assert.ok(stretch.x > 1.2 && stretch.x <= 1.4 && stretch.y > 1.2);
+    // Anche sulla prima scheda restano visibili il bordo e il breve rimbalzo della lente.
+    const inset = (viewport - dock) / 2 + edge;
+    assert.ok(inset - slot * (stretch.x - 1) * 1.06 / 2 >= 2);
+    assert.ok(slot * (stretch.x - 1) / 2 < toggleWidth / 2);
     const at = (x) => tabPosition(x, track, count);
     assert.ok(slot >= 44 && toggleWidth >= 44);
     assert.equal(at(-20), 0);
@@ -29,7 +36,7 @@ for (const viewport of [320, 360, 375, 390, 430, 768]) {
     }
   }
 }
-console.log('Dock verificato su sei larghezze in entrambe le modalità.');
+console.log('Dock e lente verificati su sei larghezze in entrambe le modalità.');
 
 const home = createDockScrollTracker();
 const scroll = (y) => home.update(y, 220);

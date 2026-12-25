@@ -1,5 +1,15 @@
 .dock {
   --spring: cubic-bezier(.22, .85, .27, 1.1);
+  --glide: 390ms cubic-bezier(.26,.65,.22,1.04);
+  --glass: rgba(248,249,251,.84);
+  --rim: #242d401f;
+  --ink: #53545b;
+  --focus: #825208;
+  --lens: rgba(254,254,255,.92);
+  --selected: #19191d;
+  --shade: #3b3f511e;
+  --highlight: #fffffffa;
+  --gleam: #fff;
   position: absolute;
   z-index: 10;
   left: 50%;
@@ -8,32 +18,43 @@
   box-sizing: border-box;
   height: 70px;
   border-radius: 100px;
-  color: #f0f0f4;
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: linear-gradient(168deg, rgba(255,255,255,.09), transparent 38%, rgba(0,0,0,.12)), rgba(16,17,21,.89);
-  -webkit-backdrop-filter: saturate(170%) blur(22px);
-  backdrop-filter: saturate(170%) blur(22px);
-  box-shadow: inset 0 1px 1px #ffffff57, inset 0 -1px 1px #ffffff24,
-              inset 0 0 0 1px #ffffff14, 0 3px 6px #10101629, 0 10px 24px #12131938;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(170%) blur(24px);
+  backdrop-filter: saturate(170%) blur(24px);
+  box-shadow: inset 0 1px 1px var(--highlight), inset 0 -1px 1px #ffffff42,
+              0 0 0 .7px var(--rim), 0 2px 6px #10101610, 0 10px 24px #12131924;
   transition: width 400ms var(--spring), height 350ms var(--spring), box-shadow 360ms ease;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+.dock[data-theme=dark] {
+  --glass: rgba(26,27,32,.84);
+  --ink: #e4e4ea;
+  --focus: #ffdc91;
+  --rim: #ffffff38;
+  --lens: rgba(55,56,63,.93);
+  --selected: #ffdd96;
+  --shade: #0005;
+  --highlight: #fff8;
+  --gleam: #ffffff69;
+}
 .dock[data-small=true] {
   height: 54px;
-  box-shadow: inset 0 1px 1px #ffffff6b, inset 0 -1px 1px #ffffff29,
-              inset 0 0 0 1px #ffffff1a, 0 2px 5px #10101624, 0 6px 16px #1213192e;
+  box-shadow: inset 0 1px 1px var(--highlight), 0 0 0 .7px var(--rim),
+              0 2px 5px #10101613, 0 6px 16px #12131929;
 }
-.track, .tab, .toggle {
+.track, .tab, .reflected, .toggle {
   display: flex;
   position: relative;
   min-width: 0;
   touch-action: none;
 }
-.track { flex: 1; isolation: isolate }
-.tab, .toggle {
+.track { flex: 1; isolation: isolate; --position: var(--finger, var(--at)) }
+.tab, .toggle, .reflected {
   font: inherit;
   padding: 0;
   margin: 0;
@@ -44,103 +65,133 @@
   align-items: center;
   justify-content: center;
   color: inherit;
-  outline-offset: -2px;
-  transition: color .14s, background-color .18s;
+  transition: background-color .18s;
 }
-.tab {
+.tab, .reflected {
   flex: 1;
   font-size: var(--label);
   letter-spacing: -.012em;
   font-weight: 500;
   line-height: 14px;
 }
-.tab svg, .tab span { position: absolute; pointer-events: none; transition: transform 320ms var(--spring), opacity .14s }
-.tab svg { transform: translateY(-8.5px) }
+.tab svg, .tab span, .reflected svg {
+  position: absolute;
+  pointer-events: none;
+  transition: transform 320ms var(--spring), opacity .14s;
+}
+.tab svg, .reflected svg { transform: translateY(-8.5px) }
 .tab span { transform: translateY(12px); white-space: nowrap }
+/* Le scritte stanno sopra il vetro, senza rifrazione o tagli a metà parola. */
+.tab span { z-index: 3 }
+.tab[data-lit=true] span { color: var(--selected); font-weight: 650 }
+.reflected { color: var(--selected) }
 .dock[data-small=false] .tab span { transition-delay: 0s, 100ms }
-.tab[data-lit=true] { color: #ffdd96; font-weight: 650 }
-.tab[data-lit=true] svg { transform: translateY(-9px) scale(1.09) }
 .dock[data-small=true] .tab span { transform: translateY(18px) scale(.8); opacity: 0 }
-.dock[data-small=true] .tab svg { transform: scale(.93) }
-.dock[data-small=true] .tab[data-lit=true] svg { transform: scale(1.05) }
-
-.toggle { flex: none; touch-action: manipulation; color: #e6e5e3 }
+.dock[data-small=true] .tab svg, .dock[data-small=true] .reflected svg { transform: scale(.95) }
+.toggle { flex: none; touch-action: manipulation }
 .toggle::before {
   content: '';
   position: absolute;
   left: 0;
   height: 21px;
   width: 1px;
-  background: #ffffff3b;
+  background: var(--rim);
 }
 .toggle svg { transition: transform 330ms var(--spring) }
 .dock[data-small=true] .toggle svg { transform: rotate(180deg) }
-.tab:focus-visible, .toggle:focus-visible { outline: 2px solid #ffdc91 }
+.tab:focus-visible::before {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: inherit;
+}
+.tab:focus-visible { outline: none }
+.tab:focus-visible::before, .toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
 @media (hover: hover) {
-  .track[data-drag=false] .tab[data-lit=false]:hover, .toggle:hover { background-color: #ffffff12 }
+  .track[data-drag=false] .tab[aria-selected=false]:hover, .toggle:hover { background-color: #88888814 }
 }
 
-/* Lo spostamento e la deformazione hanno tempi separati. */
+/* La pista sotto la lente si sposta in senso opposto. Il contenuto resta ancorato
+   alle schede e si ingrandisce soltanto all'interno del vetro. */
 .slider {
   position: absolute;
+  z-index: 2;
   inset: 0 auto 0 0;
   width: var(--slot);
-  transform: translate3d(var(--finger, var(--at)),0,0);
+  transform: translate3d(var(--position),0,0);
   pointer-events: none;
-  transition: transform 410ms cubic-bezier(.2,.82,.22,1.08), opacity .18s;
+  transition: transform var(--glide), opacity .16s;
   will-change: transform;
 }
 .slider[data-visible=false] { opacity: 0 }
 .lens {
   position: absolute;
   inset: 0;
-  border-radius: 70px;
-  background:
-    radial-gradient(ellipse at var(--shine, 27%) 0%, #fff8df55, transparent 34%),
-    radial-gradient(ellipse at 75% 115%, #ffce7e69, transparent 47%),
-    linear-gradient(145deg, #ffe1aa3d, #f8f6e90f 45%, #eeb36730);
-  box-shadow:
-    inset 0 1.5px 1px -.5px #fffceeec, inset 0 -1.5px 1px -.5px #ffe2afbd,
-    inset 1.5px 0 1px -.5px #ffffff6b, inset -1.5px 0 1px -.5px #ffffff4d,
-    inset 0 0 9px #ffe5b841, 0 4px 10px #00000052;
-  transition: transform 370ms cubic-bezier(.22, 1.52, .35, 1), box-shadow .22s;
+  overflow: hidden;
+  border-radius: 100px;
+  isolation: isolate;
+  background: var(--lens);
+  -webkit-backdrop-filter: blur(7px) saturate(140%);
+  backdrop-filter: blur(7px) saturate(140%);
+  box-shadow: 0 0 0 .7px var(--rim), 0 2px 4px #1f253714, 0 4px 10px #242b4017;
+  transition: transform 360ms cubic-bezier(.22,1.42,.38,1), box-shadow .25s;
 }
-.lens::before {
+.field, .projection { position: absolute; inset: 0 }
+.field { overflow: hidden }
+.projection {
+  width: calc(100% * var(--count));
+  display: flex;
+  transform: translate3d(calc((0% - var(--position)) / var(--count)),0,0);
+  transition: transform var(--glide);
+  will-change: transform;
+}
+.lens::before, .lens::after {
   content: '';
   position: absolute;
-  inset: 2px;
+  z-index: 1;
+  inset: 0;
   border-radius: inherit;
+}
+.lens::before {
   background:
-    linear-gradient(118deg, transparent 27%, #ffffff29 41%, transparent 49%),
-    linear-gradient(142deg, #ffffff35, transparent 25%, transparent 76%, #fff8e426);
-  background-size: 220% 100%, 100% 100%;
-  background-position: var(--glint) center, center;
+    linear-gradient(118deg, transparent 26%, var(--gleam) 44%, transparent 58%) var(--glint) top / 190% 100%,
+    radial-gradient(ellipse at 18% 0%, var(--highlight), transparent 49%);
+  mask-image: linear-gradient(black,transparent 23%,transparent 84%,black);
   transition: background-position .46s cubic-bezier(.15,.64,.26,1);
 }
+.lens::after {
+  box-shadow: inset 0 1.2px 1px var(--highlight), inset 0 -1px 1px var(--highlight),
+              inset 0 4px 6px var(--shade), inset 0 -3px 4px #73809814,
+              inset 2px 0 1px #f4c68544, inset -2px 0 1px #86caff47;
+  transition: box-shadow .24s;
+}
 .dock[data-small=true] .lens::before { background-position: calc(100% - var(--glint)) center, center }
-.track[data-drag=true] .lens::before {
-  background-position: var(--shine) center, center;
-  transition: none;
+.track[data-lift=true] .lens {
+  transform: translateY(-3px) scale(var(--sx),var(--sy));
+  transition: transform 185ms cubic-bezier(.22,.91,.32,1.08), box-shadow .18s;
+  box-shadow: 0 0 0 .75px var(--rim), 0 3px 5px #1a203212, 0 11px 16px -4px #21253640;
 }
-.track[data-drag=true] { cursor: grabbing }
-.track[data-drag=true] .slider { transition: none }
-.track[data-drag=true] .lens {
-  transform: translateY(-3px) scale(1.1, 1.14);
-  transition: transform 140ms ease-out;
-  box-shadow: inset 0 1.5px 1px #fff, inset 0 -1px 2px #ffe4a8,
-              inset 0 0 0 1px #fff9, inset 0 0 9px #ffd59166, 0 8px 18px #0007;
+.track[data-lift=true] .lens::after {
+  box-shadow: inset 0 2px 2px var(--highlight), inset 0 -1.5px 1px var(--highlight),
+              inset 0 6px 8px var(--shade), inset 0 -4px 5px #86899c18,
+              inset 2px 0 1.5px #ffae6d61, inset -2px 0 1.5px #76adfc61;
 }
-.track[data-drag=true] .tab { cursor: grabbing }
-.track[data-drag=true] .tab[data-lit=true] { transform: translateY(-3px) scale(1.06) }
+.track[data-drag=true] .lens::before { background-position: var(--shine) center, center; transition: none }
+.track[data-drag=true] .slider, .track[data-drag=true] .projection { transition: none }
+.track[data-drag=true], .track[data-drag=true] .tab { cursor: grabbing }
+.track[data-lift=false] .field { filter: none !important }
 @media (prefers-reduced-motion: reduce) {
-  .dock, .dock *, .lens::before { transition: none !important }
-  .track[data-drag=true] .lens, .track[data-drag=true] .tab[data-lit=true] { transform: none }
+  .dock, .dock *, .dock *::before, .dock *::after { transition: none !important }
+  .track[data-lift=true] .lens { transform: none }
+  .field { filter: none !important }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .dock { background: #141518 }
-  .lens { background: #382e1f; outline: 1px solid #ffda92 }
+  .dock, .dock[data-theme=dark] { --glass: #141518; --ink: white; --selected: white; --lens: #653e00; --focus: #ffe1a3 }
+  .field { filter: none !important }
 }
 @media (forced-colors: active) {
-  .lens { outline: 2px solid Highlight }
-  .tab[aria-selected=true] { color: Highlight }
+  .slider { display: none }
+  .tab[aria-selected=true], .tab[aria-selected=true] span { color: Highlight }
+  .tab[aria-selected=true] { outline: 2px solid Highlight }
 }

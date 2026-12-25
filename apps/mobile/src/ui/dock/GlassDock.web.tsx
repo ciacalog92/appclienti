@@ -1,8 +1,11 @@
 /// <reference types="expo/types" />
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { scheme } from '../../theme/tokens';
+import { Refraction } from './Refraction.web';
+import { useLensPress } from './useLensPress';
 import { useDockSize } from './DockScroll';
-import { axisFor, dockWidth, edge, tabPosition, toggleWidth, type DockProps } from './model';
+import { axisFor, dockWidth, edge, lensStretch, tabPosition, toggleWidth, type DockProps } from './model';
 import css from './glass.module.css';
 
 type Gesture = {
@@ -20,17 +23,21 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
   const track = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const [small, setSmall] = useDockSize(gesture);
+  const { pressed, raise, release, cancel: drop } = useLensPress();
   const count = items.length;
-  const lit = preview ?? active;
+  const lit = preview ?? pressed ?? active;
   const size = dockWidth(width, count, small);
   const cell = (size - edge * 2 - toggleWidth) / count;
 
-  function cancel() {
+  const stretch = lensStretch(width, size, cell, small);
+
+  const cancel = useCallback(() => {
+    drop();
     gesture.current = null;
     track.current?.style.removeProperty('--finger');
     track.current?.style.removeProperty('--shine');
     setPreview(null);
-  }
+  }, [drop]);
 
   useEffect(() => {
     window.addEventListener('blur', cancel);
@@ -39,9 +46,10 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
       window.removeEventListener('blur', cancel);
       window.removeEventListener('resize', cancel);
     };
-  }, []);
+  }, [cancel]);
 
   function choose(i: number) {
+    release(i);
     track.current?.querySelectorAll('button')[i]?.focus({ preventScroll: true });
     if (i !== active) select(i);
   }
@@ -52,6 +60,7 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
     gesture.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left, width, axis: null };
     // La cattura sulla pista mantiene il gesto anche quando il dito esce dal pulsante.
     e.currentTarget.setPointerCapture(e.pointerId);
+    raise(Math.round(tabPosition(e.clientX - left, width, count)));
   }
 
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -93,20 +102,32 @@ export function GlassDock({ items, active, select, bottom }: DockProps) {
 
   const vars = {
     bottom, width: size, padding: edge, '--slot': 100 / count + '%',
-    '--glint': (Math.max(0, active) * 100) / (count - 1) + '%',
-    '--at': Math.max(0, active) * 100 + '%', '--label': cell < 68 ? '10.5px' : cell < 76 ? '11px' : '12px',
+    '--count': count, '--sx': stretch.x, '--sy': stretch.y,
+    '--glint': (Math.max(0, lit) * 100) / (count - 1) + '%',
+    '--at': Math.max(0, lit) * 100 + '%', '--label': cell < 68 ? '10.5px' : cell < 76 ? '11px' : '12px',
   } as CSSProperties;
   const action = small ? 'Espandi dock' : 'Riduci dock';
   return (
-    <div className={css.dock} style={vars} data-small={small}>
+    <div className={css.dock} style={vars} data-small={small} data-theme={scheme}>
       <div
         ref={track} role="tablist" aria-label="Sezioni principali"
-        className={css.track} data-drag={preview !== null}
+        className={css.track} data-drag={preview !== null} data-lift={pressed !== null || preview !== null}
         onPointerDown={start} onPointerMove={move} onPointerUp={end}
-        onPointerCancel={cancel} onLostPointerCapture={cancel}
+        onPointerCancel={(e) => { if (gesture.current?.id === e.pointerId) cancel(); }}
+        onLostPointerCapture={(e) => { if (gesture.current?.id === e.pointerId) cancel(); }}
       >
         <div aria-hidden="true" className={css.slider} data-visible={lit >= 0}>
-          <div className={css.lens} />
+          <div className={css.lens}>
+            <Refraction className={css.field}>
+              <div className={css.projection}>
+                {items.map(({ name, Icon }) => (
+                  <div key={name} className={css.reflected}>
+                    <Icon size={25} color="currentColor" />
+                  </div>
+                ))}
+              </div>
+            </Refraction>
+          </div>
         </div>
         {items.map(({ name, title, Icon }, i) => (
           <button

@@ -55,3 +55,9 @@ export function createDockScrollTracker() {
     },
   };
 }
+
+/** Margine utile sulla prima scheda, anche durante il rimbalzo della lente. */
+export function lensStretch(viewport: number, dock: number, cell: number, small: boolean) {
+  const available = Math.max(0, viewport - dock + edge * 2 - 6);
+  return { x: 1 + Math.min(small ? 0.39 : 0.3, available / cell), y: small ? 1.24 : 1.23 };
+}

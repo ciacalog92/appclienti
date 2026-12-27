@@ -3,7 +3,8 @@ import {
   createContext, useCallback, useContext, useLayoutEffect, useRef, useState,
   type ReactNode, type RefObject,
 } from 'react';
-import { ScrollView, type ScrollViewProps } from 'react-native';
+import { ScrollView, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
+import { useArrival } from '../atelier/useArrival';
 import { createDockScrollTracker } from './model';
 
 type Resize = (small: boolean, source: 'scroll' | 'focus' | 'manual') => void;
@@ -19,6 +20,8 @@ export function DockScrollView(props: ScrollViewProps) {
   const dock = useContext(DockScroll);
   const [tracker] = useState(createDockScrollTracker);
   const focused = useRef(false);
+  const page = useRef<ScrollViewInstance>(null);
+  useArrival(page);
 
   useFocusEffect(useCallback(() => {
     focused.current = true;
@@ -33,7 +36,7 @@ export function DockScrollView(props: ScrollViewProps) {
     if (compact !== null) dock?.current?.(compact, 'scroll');
   }, [dock, tracker]);
 
-  return <ScrollView {...props} onScroll={onScroll} scrollEventThrottle={16} />;
+  return <ScrollView ref={page} {...props} onScroll={onScroll} scrollEventThrottle={16} />;
 }
 
 export function useDockSize(gesture: RefObject<unknown>, animate?: () => void) {

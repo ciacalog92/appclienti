@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
+import { Platform, RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { brand, palette, space } from '../theme/tokens';
 import { contentWidth, Insegna, StudioHeader } from './Cornice';
 import { DockScrollView } from './dock/DockScroll';
+import { Atelier } from './atelier/Atelier';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 
@@ -18,6 +19,7 @@ export function Screen({
   title,
   headerRight,
   illustrated = false,
+  atelier = false,
   subtitle,
   tabRoot = false,
   ...rest
@@ -33,6 +35,7 @@ export function Screen({
   title?: string;
   headerRight?: ReactNode;
   illustrated?: boolean;
+  atelier?: boolean;
   subtitle?: string;
   /** Schermata principale: riserva spazio al profilo e alla barra in basso. */
   tabRoot?: boolean;
@@ -41,9 +44,10 @@ export function Screen({
   const ContentScroll = tabRoot ? DockScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
   const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
+  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} /> : null;
   const body = (
     <>
-      {title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} /> : null}
+      {atelier && title ? <Atelier title={title}>{heading}</Atelier> : heading}
       <View style={{
         ...column, gap: space.xl, paddingTop: space.xl,
         paddingBottom: tabRoot ? insets.bottom + 110 : space.huge,
@@ -71,7 +75,8 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior={top ? 'never' : 'automatic'}
           refreshControl={
-            onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.oro} colors={[palette.oro]} /> : undefined
+            // Sul web RefreshControl crea un secondo contenitore scorrevole senza gestire il gesto.
+            onRefresh && Platform.OS !== 'web' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.oro} colors={[palette.oro]} /> : undefined
           }
           {...rest}
         >

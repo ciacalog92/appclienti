@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState, type ComponentType } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { REPAIR_PROGRESS, formatDate, formatDateTime, formatTime, routes } from '@bottega/shared';
 import { useDevices, useFeatures, useHome, useUnreadCount } from '../../../lib/data';
 import { takePendingLink } from '../../../lib/pendingLink';
 import { pushPermissionStatus, setupPush } from '../../../lib/push';
+import { useTheme } from '../../../theme/ThemeProvider';
 import { palette, radius, space } from '../../../theme/tokens';
 import {
   Button,
@@ -45,6 +46,7 @@ export default function Home() {
     <Screen
       tabRoot
       illustrated
+      atelier
       title={h ? `Ciao, ${h.firstName}` : 'Ciao'}
       onRefresh={() => Promise.all([home.refetch(), unread.refetch()])}
       refreshing={home.isRefetching}
@@ -141,6 +143,9 @@ export default function Home() {
 type Repair = NonNullable<NonNullable<ReturnType<typeof useHome>['data']>['activeRepair']>;
 
 function ActiveRepair({ repair }: { repair: Repair }) {
+  const { width, fontScale } = useWindowDimensions();
+  const { senior } = useTheme();
+  const stacked = senior || width < 375 * fontScale;
   const steps = REPAIR_PROGRESS.length;
   const at = Math.max(0, REPAIR_PROGRESS.indexOf(repair.status));
   return (
@@ -158,8 +163,9 @@ function ActiveRepair({ repair }: { repair: Repair }) {
             In laboratorio
           </Txt>
           <Txt weight="600">{repair.device.model}</Txt>
+          {stacked && <View style={{ marginTop: space.xs }}><Pill label={repair.needsAction ? 'Serve una risposta' : repair.statusLabel} kind={repair.needsAction ? 'action' : 'neutral'} /></View>}
         </View>
-        <Pill label={repair.needsAction ? 'Serve una risposta' : repair.statusLabel} kind={repair.needsAction ? 'action' : 'neutral'} />
+        {!stacked && <Pill label={repair.needsAction ? 'Serve una risposta' : repair.statusLabel} kind={repair.needsAction ? 'action' : 'neutral'} />}
       </View>
       <View accessible={false} style={{ flexDirection: 'row', gap: 3 }}>
         {Array.from({ length: steps }, (_, i) => (

@@ -53,7 +53,7 @@ export function Txt({ variant = 'body', tone = 'primary', serif, weight, tabular
       style={[
         t.type(variant),
         { color: toneColor()[tone], textAlign: align, fontWeight: weight ?? (serif ? '700' : defaultWeight[variant]) },
-        isHeading ? { letterSpacing: variant === 'display' ? 0.35 : 0.2 } : null,
+        isHeading ? { letterSpacing: variant === 'display' ? -1.05 : -0.55 } : null,
         tabular ? { fontVariant: ['tabular-nums'] } : null,
         style,
       ]}

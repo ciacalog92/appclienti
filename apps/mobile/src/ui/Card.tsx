@@ -2,12 +2,18 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Pressable, View, type ViewProps } from 'react-native';
 import { palette, radius, space } from '../theme/tokens';
 
-/** Nessuna ombra sul fondo scuro: le card si staccano per colore. */
-const shadow = {} as const;
+const surface = () => ({
+  backgroundColor: palette.neroRialzato,
+  borderRadius: radius.card,
+  borderColor: palette.filetto,
+  borderWidth: 0.5,
+  boxShadow: palette.ombra,
+  overflow: 'hidden' as const,
+});
 
 /** Superficie raggruppata, come le card del gestionale. */
 export function Card({ children, style, padded = true, onPress, accessibilityLabel, accessibilityHint, ...rest }: ViewProps & { padded?: boolean; onPress?: () => void; accessibilityHint?: string }) {
-  const base = { backgroundColor: palette.neroRialzato, borderRadius: radius.card, padding: padded ? space.l + 2 : 0, overflow: 'hidden' as const, ...shadow };
+  const base = { ...surface(), padding: padded ? space.l + 2 : 0 };
   if (onPress)
     return (
       <Pressable
@@ -35,7 +41,7 @@ export function Group({ children, footer }: { children: ReactNode; footer?: Reac
   const items = Children.toArray(children).filter(isValidElement);
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ backgroundColor: palette.neroRialzato, borderRadius: radius.card, overflow: 'hidden', ...shadow }}>
+      <View style={surface()}>
         {items.map((child, i) => (
           <Fragment key={child.key ?? i}>
             {child}
@@ -49,10 +55,10 @@ export function Group({ children, footer }: { children: ReactNode; footer?: Reac
 }
 
 /** Quadratino colorato con un'icona, come nelle Impostazioni di iOS. */
-export function IconTile({ children, tone = 'gold', size = 30 }: { children: ReactNode; tone?: 'gold' | 'alert' | 'success' | 'neutral'; size?: number }) {
+export function IconTile({ children, tone = 'gold', size = 38 }: { children: ReactNode; tone?: 'gold' | 'alert' | 'success' | 'neutral'; size?: number }) {
   const bg = { gold: palette.oroVelo, alert: palette.sienaVelo, success: palette.verdeVelo, neutral: palette.neroRialzato2 }[tone];
   return (
-    <View accessible={false} style={{ width: size, height: size, borderRadius: size * 0.27, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible={false} style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       {children}
     </View>
   );

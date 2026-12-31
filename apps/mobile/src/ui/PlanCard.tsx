@@ -11,15 +11,15 @@ export function PlanCard({ plan, interval, children }: { plan: PlanDTO; interval
   const saving = plan.monthlyCents * 12 - plan.yearlyCents;
   return (
     <Slip style={{ gap: space.m }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.m }}>
-        <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.m }}>
+        <View style={{ flexGrow: 1, flexBasis: 148, gap: 2 }}>
           <Txt variant="h2" tone="ink">
             {plan.name}
           </Txt>
           <Txt tone="inkMuted">{plan.tagline}</Txt>
         </View>
         <View style={{ alignItems: 'flex-end' }} accessible accessibilityLabel={`${formatEuro(price)} ${interval === 'month' ? 'al mese' : 'all’anno'}`}>
-          <Txt variant="h2" tone="ink" weight="700" tabular>
+          <Txt variant="h2" tone="inkGold" weight="700" tabular>
             {formatEuro(price)}
           </Txt>
           <Txt variant="small" tone="inkMuted">

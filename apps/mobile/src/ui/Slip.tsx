@@ -11,7 +11,7 @@ export function Slip({ children, style, ...rest }: ViewProps) {
   return (
     <View
       style={[
-        { backgroundColor: palette.carta, borderRadius: radius.carta, paddingHorizontal: space.l, paddingVertical: space.l },
+        { backgroundColor: palette.carta, borderRadius: radius.carta, borderColor: palette.cartaFiletto, borderWidth: 1, padding: space.l },
         style,
       ]}
       {...rest}

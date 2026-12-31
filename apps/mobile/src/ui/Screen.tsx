@@ -1,16 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
+import { Platform, RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
-import { palette, space } from '../theme/tokens';
-import { useTheme } from '../theme/ThemeProvider';
+import { brand, palette, radius, space } from '../theme/tokens';
+import { contentWidth, Insegna, StudioHeader } from './Cornice';
+import { DockScrollView } from './dock/DockScroll';
+import { Atelier } from './atelier/Atelier';
 import { DemoBanner } from './DemoBanner';
-import { Glass, useTabChrome } from './glass';
 import { Txt } from './Txt';
+import { glassFallback, useGlass } from './glass';
 
-/**
- * Contenitore di ogni schermata: fondo nero, margini come iOS (16 pt),
- * titolo grande facoltativo, aggiornamento a trascinamento, avviso DEMO.
- */
+/** Testata comune, contenuto scorrevole e azioni fisse delle schermate. */
 export function Screen({
   children,
   onRefresh,
@@ -20,6 +19,9 @@ export function Screen({
   footer,
   title,
   headerRight,
+  illustrated = false,
+  atelier = false,
+  subtitle,
   tabRoot = false,
   ...rest
 }: {
@@ -33,95 +35,76 @@ export function Screen({
   /** Titolo grande in cima, per le schermate principali. */
   title?: string;
   headerRight?: ReactNode;
-  /** Schermata principale: lascia spazio al pulsante del menu in alto e alla barra flottante in basso. */
+  illustrated?: boolean;
+  atelier?: boolean;
+  subtitle?: string;
+  /** Schermata principale: riserva spazio al profilo e alla barra in basso. */
   tabRoot?: boolean;
 } & Pick<ScrollViewProps, 'keyboardShouldPersistTaps'>) {
-  const pad = space.l;
   const insets = useSafeAreaInsets();
-  // Nelle schermate principali il contenuto scorre sotto una barra traslucida
-  // che compare (con il titolo piccolo al centro) quando il titolo grande esce.
-  const [scrolled, setScrolled] = useState(false);
-  const chrome = useTabChrome();
-  const t = useTheme();
+  const footerGlass = useGlass();
   const [footerH, setFooterH] = useState(0);
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    chrome?.onScroll(y);
-    const s = y > 40;
-    if (s !== scrolled) setScrolled(s);
-  };
-  // La barra delle azioni fluttua sopra i contenuti: si lascia il suo spazio in fondo.
-  const footerSpace = footer ? footerH + space.xxl : 0;
+  const ContentScroll = tabRoot ? DockScrollView : ScrollView;
+  const top = tabRoot || edges.includes('top');
+  const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
+  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} /> : null;
   const body = (
-    <View
-      style={{
-        gap: space.xxl,
-        paddingHorizontal: pad,
-        paddingTop: tabRoot ? insets.top + 56 : title ? space.s : space.l,
-        paddingBottom: (tabRoot ? insets.bottom + 110 : space.huge) + footerSpace,
-      }}
-    >
-      {title ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.m, marginBottom: -space.s }}>
-          <Txt variant="display" style={{ flex: 1 }}>
-            {title}
-          </Txt>
-          {headerRight}
-        </View>
-      ) : null}
-      <DemoBanner />
-      {children}
-    </View>
+    <>
+      {atelier && title ? <Atelier title={title}>{heading}</Atelier> : heading}
+      <View style={{
+        ...column, gap: space.xl, paddingTop: space.xl,
+        paddingBottom: tabRoot ? insets.bottom + 110 : footer ? footerH + space.xxl : space.huge,
+      }}>
+        <DemoBanner />
+        {headerRight}
+        {children}
+      </View>
+    </>
   );
   return (
-    <SafeAreaView edges={tabRoot ? [] : footer ? edges.filter((e) => e !== 'bottom') : edges} style={{ flex: 1, backgroundColor: palette.nero }}>
+    <SafeAreaView edges={tabRoot ? [] : edges.filter((edge) => edge !== 'top' && !(footer && edge === 'bottom'))} style={{ flex: 1, backgroundColor: palette.nero }}>
+      {top ? (
+        <View style={{ paddingTop: insets.top, backgroundColor: brand.fondo }}>
+          <View style={{
+            ...column, paddingRight: tabRoot ? 78 : space.l, minHeight: 64,
+            paddingVertical: space.s, justifyContent: 'center',
+          }}>
+            <Insegna size="piccola" />
+          </View>
+        </View>
+      ) : null}
       {scroll ? (
-        <ScrollView
-          onScroll={tabRoot ? onScroll : undefined}
-          scrollEventThrottle={tabRoot ? 32 : undefined}
+        <ContentScroll
           keyboardShouldPersistTaps="handled"
-          contentInsetAdjustmentBehavior="automatic"
+          contentInsetAdjustmentBehavior={top ? 'never' : 'automatic'}
           refreshControl={
-            onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.oro} colors={[palette.oro]} /> : undefined
+            // Sul web RefreshControl crea un secondo contenitore scorrevole senza gestire il gesto.
+            onRefresh && Platform.OS !== 'web' ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.oro} colors={[palette.oro]} /> : undefined
           }
           {...rest}
         >
           {body}
-        </ScrollView>
+        </ContentScroll>
       ) : (
-        <View style={{ flex: 1 }}>{children}</View>
+        <View style={{ flex: 1 }}>{body}</View>
       )}
-      {tabRoot ? (
-        <Glass
-          kind="bar"
-          pointerEvents="none"
-          accessibilityElementsHidden={!scrolled}
-          importantForAccessibility={scrolled ? 'auto' : 'no-hide-descendants'}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: insets.top + 56,
-            paddingTop: insets.top,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: scrolled ? 1 : 0,
-          }}
-        >
-          {title ? (
-            <Txt weight="600" numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, maxWidth: '60%' }}>
-              {title}
-            </Txt>
-          ) : null}
-        </Glass>
-      ) : null}
       {footer ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: space.m, right: space.m, bottom: Math.max(insets.bottom, space.m) }}>
-          {/* Raggio concentrico: metà altezza del bottone + la distanza di 10. */}
-          <Glass onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ padding: 10, gap: space.s, borderRadius: t.minTouch / 2 + 10 }}>
+        // Barra delle azioni in vetro che galleggia sopra il contenuto, come le barre
+        // degli strumenti di iOS. Angoli concentrici con i pulsanti all'interno.
+        <View
+          pointerEvents="box-none"
+          onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, space.m), paddingHorizontal: space.m }}
+        >
+          <View
+            ref={footerGlass}
+            style={{
+              width: '100%', maxWidth: contentWidth - space.l * 2 + 20, alignSelf: 'center',
+              padding: 10, gap: space.s, borderRadius: radius.bottone + 10, ...glassFallback(),
+            }}
+          >
             {footer}
-          </Glass>
+          </View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -133,7 +116,7 @@ export function Section({ title, children, action }: { title?: string; children:
   return (
     <View style={{ gap: space.m }}>
       {title || action ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, flexWrap: 'wrap' }}>
           {title ? <SectionTitle>{title}</SectionTitle> : <View />}
           {action}
         </View>

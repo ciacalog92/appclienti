@@ -4,29 +4,21 @@ import { View } from 'react-native';
 import { useMeta } from '../../lib/data';
 import { AppleSignIn, GoogleSignIn } from '../../lib/social';
 import { palette, space } from '../../theme/tokens';
-import { Button, IconCheck, Screen, Txt } from '../../ui';
-
-const POINTS = ['Segui la riparazione passo per passo', 'Prenota in negozio con orari veri', 'Garanzie e ricevute sempre a portata'];
+import { Button, Card, IconCheck, Screen, SienaFooter, Txt } from '../../ui';
 
 export default function Benvenuto() {
   const meta = useMeta();
+  const points = [
+    'Consulta lo stato e la cronologia',
+    ...(meta.data?.features.bookings ? ['Prenota un appuntamento in negozio'] : []),
+    'Trova garanzie e ricevute',
+  ];
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={{ alignItems: 'center', gap: space.l, paddingTop: space.huge * 2 }}>
-        <View style={{ alignItems: 'center', gap: space.xs }}>
-          <Txt variant="display" align="center">
-            Bottega Tech
-          </Txt>
-          <Txt variant="body" tone="secondary" align="center">
-            Riparazioni Mac, iPhone e iPad a Siena
-          </Txt>
-        </View>
-      </View>
-
-      <View style={{ gap: space.m, paddingHorizontal: space.s }}>
-        {POINTS.map((p) => (
+    <Screen edges={['top', 'bottom']} illustrated title={'Segui la tua\nriparazione'} subtitle="Riparazioni Mac, iPhone e iPad a Siena.">
+      <Card style={{ gap: space.m }}>
+        {points.map((p) => (
           <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: palette.oroVelo, alignItems: 'center', justifyContent: 'center' }}>
               <IconCheck size={14} color={palette.oro} />
@@ -34,7 +26,7 @@ export default function Benvenuto() {
             <Txt style={{ flex: 1 }}>{p}</Txt>
           </View>
         ))}
-      </View>
+      </Card>
 
       <View style={{ gap: space.m }}>
         <Button label="Accedi con email" onPress={() => router.push('/accedi')} />
@@ -49,11 +41,7 @@ export default function Benvenuto() {
         <Button label="Non hai un account? Creane uno" variant="quiet" onPress={() => router.push('/registrati')} />
       </View>
 
-      {meta.data ? (
-        <Txt variant="caption" tone="tertiary" align="center">
-          {meta.data.disclaimer}
-        </Txt>
-      ) : null}
+      <SienaFooter disclaimer={meta.data?.disclaimer} />
     </Screen>
   );
 }

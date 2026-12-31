@@ -1,9 +1,10 @@
 /**
  * Genera icona, icone Android, splash, favicon e icona per Safari dal
- * monogramma "B" d'oro su nero. Usa Chromium tramite Playwright.
+ * monogramma "BT" d'oro su nero. Usa Chromium tramite Playwright.
  *   node scripts/render-icons.mjs
  */
 import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,28 +13,25 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const out = (f) => join(here, '..', f.startsWith('public/') ? '' : 'assets', f);
 
-const NERO = '#0B0B0B';
-/** Stessa "B" del monogramma nell'app (viewBox 20x24). */
-const B =
-  'M3 2h7.2c4 0 6.3 1.9 6.3 5 0 2.1-1.2 3.5-3 4.1 2.4.5 3.9 2.2 3.9 4.7 0 3.5-2.6 5.7-6.9 5.7H3V2zm4 3.3v4.9h2.9c1.9 0 3-.9 3-2.5S11.8 5.3 9.9 5.3H7zm0 8v5.4h3.3c2.1 0 3.3-1 3.3-2.7s-1.2-2.7-3.3-2.7H7z';
+const NERO = '#141518';
+const BT = 'M2 5h14c11 0 14 11 8 16 8 5 5 18-7 18H2V25l7 4v3h8a3.8 3.8 0 0 0 0-7H9l-7-4zm7 7v6h7a3 3 0 0 0 0-6zM23.5 5H48l-4 7h-5v27h-7V12h-2.5a15 15 0 0 0-6-7';
 
-/** Monogramma moderno: B d'oro piena, centrata, su fondo nero con luce dall'alto. */
 function monogram({ color = 'url(#oro)', bg = true, scale = 1 } = {}) {
-  const k = 22 * scale; // 20x24 → ~440x528
+  const k = 14 * scale; // Tracciato 48×44
   return `
   <defs>
     <linearGradient id="oro" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0" stop-color="#F0D18A"/>
-      <stop offset="0.5" stop-color="#D9AE55"/>
-      <stop offset="1" stop-color="#A97F2C"/>
+      <stop offset="0" stop-color="#FFE4A0"/>
+      <stop offset="0.5" stop-color="#F6C66E"/>
+      <stop offset="1" stop-color="#E6A439"/>
     </linearGradient>
     <radialGradient id="luce" cx="0.5" cy="0" r="1">
-      <stop offset="0" stop-color="#2A2519"/>
+      <stop offset="0" stop-color="#302B24"/>
       <stop offset="0.7" stop-color="${NERO}"/>
     </radialGradient>
   </defs>
   ${bg ? `<rect width="1024" height="1024" fill="url(#luce)"/>` : ''}
-  <g transform="translate(${512 - 10.5 * k} ${512 - 12 * k}) scale(${k})"><path d="${B}" fill="${color}"/></g>`;
+  <g transform="translate(${512 - 25 * k} ${512 - 22 * k}) scale(${k})"><path d="${BT}" fill-rule="evenodd" fill="${color}"/></g>`;
 }
 
 function page(svgBody, { size = 1024, background = NERO } = {}) {
@@ -55,12 +53,22 @@ const targets = [
   { file: 'favicon.png', size: 48, html: page(monogram(), { size: 48 }) },
   { file: 'public/apple-touch-icon.png', size: 180, html: page(monogram(), { size: 180 }) },
 ];
-const browser = await chromium.launch();
+for (const size of [192, 512]) {
+  targets.push({ file: `public/icon-${size}.png`, size, html: page(monogram(), { size }) });
+}
+targets.push({ file: 'public/icon-maskable-512.png', size: 512, html: page(monogram({ scale: 0.8 }), { size: 512 }) });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 for (const t of targets) {
   const p = await browser.newPage({ viewport: { width: t.size, height: t.size }, deviceScaleFactor: 1 });
   await p.setContent(t.html);
-    await p.screenshot({ path: out(t.file), omitBackground: !!t.transparent, clip: { x: 0, y: 0, width: t.size, height: t.size } });
+  await p.screenshot({ path: out(t.file), omitBackground: !!t.transparent, clip: { x: 0, y: 0, width: t.size, height: t.size } });
   await p.close();
   console.log('scritto', t.file);
 }
 await browser.close();
+
+// ICO con una singola immagine PNG a 48 px.
+const favicon = readFileSync(out('favicon.png'));
+const header = Buffer.from([0, 0, 1, 0, 1, 0, 48, 48, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0]);
+header.writeUInt32LE(favicon.length, 14);
+writeFileSync(out('public/favicon.ico'), Buffer.concat([header, favicon]));

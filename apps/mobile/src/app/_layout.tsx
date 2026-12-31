@@ -14,7 +14,7 @@ import { rememberLinkFromUrl } from '../lib/pendingLink';
 import { queryClient } from '../lib/query';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { DialogHost } from '../ui/DialogHost';
-import { applyScheme, palette, type Scheme } from '../theme/tokens';
+import { applyScheme, brand, palette, type Scheme } from '../theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
@@ -53,14 +53,14 @@ function Root() {
     if (Platform.OS !== 'web') return;
     document.documentElement.style.colorScheme = scheme;
     document.body.style.backgroundColor = palette.nero;
-    document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute('content', palette.nero);
+    document.querySelector('meta[name="theme-color"]:not([media])')?.setAttribute('content', brand.fondo);
   }, [scheme]);
 
   if (!loaded) return null;
   const signedIn = status === 'signedIn';
   return (
     <ThemeProvider key={scheme} senior={senior}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       <PushBridge enabled={signedIn} />
       <DialogHost />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.nero } }}>

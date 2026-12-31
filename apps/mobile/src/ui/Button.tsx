@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
-import { palette, radius, space } from '../theme/tokens';
+import { brand, palette, radius, space } from '../theme/tokens';
 import { Txt } from './Txt';
 
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'ink' | 'social';
@@ -24,14 +25,15 @@ const styles = (): Record<Variant, { bg: string; bgPressed: string; text: 'onGol
   secondary: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'gold' },
   quiet: { bg: 'transparent', bgPressed: palette.neroRialzato2, text: 'gold' },
   danger: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'alert' },
-  /** Bottone scuro sopra le superfici chiare. */
   /** Accesso con un account esterno: grigio, testo neutro, logo a sinistra. */
   social: { bg: palette.neroRialzato2, bgPressed: palette.premuto, text: 'primary' },
+  /** Contrasto invertito sui documenti. */
   ink: { bg: palette.inchiostro, bgPressed: palette.inchiostroSpento, text: 'onInk' },
 });
 
 export function Button({ label, variant = 'primary', busy, disabled, hint, full = true, icon, ...rest }: ButtonProps) {
   const t = useTheme();
+  const gradient = 'bt' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const s = styles()[variant];
   const off = disabled || busy;
   return (
@@ -50,18 +52,36 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
         paddingHorizontal: space.xl,
         paddingVertical: space.s,
         borderRadius: radius.bottone,
-        // Disattivato: superficie piena e testo spento, non trasparenza (sotto le barre di vetro si vedrebbero i contenuti).
+        overflow: 'hidden',
+        maxWidth: '100%',
+        // Disattivato: superficie piena e testo terziario, così resta leggibile
+        // anche sopra il vetro (niente trasparenza che lascia vedere il contenuto).
         backgroundColor: off && !busy ? (variant === 'quiet' ? 'transparent' : palette.neroRialzato2) : pressed ? s.bgPressed : s.bg,
         transform: [{ scale: pressed && variant !== 'quiet' ? 0.985 : 1 }],
       })}
       {...rest}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-        {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : icon ?? null}
-        <Txt variant="body" tone={off && !busy ? 'tertiary' : s.text} weight="600" align="center">
-          {label}
-        </Txt>
-      </View>
+      {({ pressed }) => (
+        <>
+          {variant === 'primary' && !pressed && !(off && !busy) ? (
+            <Svg accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }} width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={gradient} x1="0%" y1="0%" x2="100%" y2="25%">
+                  <Stop offset="0" stopColor={brand.oroChiaro} />
+                  <Stop offset="1" stopColor={brand.oroScuro} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${gradient})`} />
+            </Svg>
+          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%' }}>
+            {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : icon ?? null}
+            <Txt variant="body" tone={off && !busy ? 'tertiary' : s.text} weight={variant === 'primary' ? '700' : '600'} align="center" style={{ flexShrink: 1 }}>
+              {label}
+            </Txt>
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }

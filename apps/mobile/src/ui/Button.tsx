@@ -50,15 +50,15 @@ export function Button({ label, variant = 'primary', busy, disabled, hint, full 
         paddingHorizontal: space.xl,
         paddingVertical: space.s,
         borderRadius: radius.bottone,
-        backgroundColor: pressed ? s.bgPressed : s.bg,
-        opacity: off && !busy ? 0.4 : 1,
+        // Disattivato: superficie piena e testo spento, non trasparenza (sotto le barre di vetro si vedrebbero i contenuti).
+        backgroundColor: off && !busy ? (variant === 'quiet' ? 'transparent' : palette.neroRialzato2) : pressed ? s.bgPressed : s.bg,
         transform: [{ scale: pressed && variant !== 'quiet' ? 0.985 : 1 }],
       })}
       {...rest}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         {busy ? <ActivityIndicator color={variant === 'primary' ? palette.suOro : variant === 'ink' ? palette.suInchiostro : palette.oro} /> : icon ?? null}
-        <Txt variant="body" tone={s.text} weight="600" align="center">
+        <Txt variant="body" tone={off && !busy ? 'tertiary' : s.text} weight="600" align="center">
           {label}
         </Txt>
       </View>

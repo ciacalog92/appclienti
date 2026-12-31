@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
+import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { palette, space } from '../theme/tokens';
+import { useTheme } from '../theme/ThemeProvider';
 import { DemoBanner } from './DemoBanner';
+import { Glass, useTabChrome } from './glass';
 import { Txt } from './Txt';
 
 /**
@@ -39,17 +41,24 @@ export function Screen({
   // Nelle schermate principali il contenuto scorre sotto una barra traslucida
   // che compare (con il titolo piccolo al centro) quando il titolo grande esce.
   const [scrolled, setScrolled] = useState(false);
+  const chrome = useTabChrome();
+  const t = useTheme();
+  const [footerH, setFooterH] = useState(0);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const s = e.nativeEvent.contentOffset.y > 40;
+    const y = e.nativeEvent.contentOffset.y;
+    chrome?.onScroll(y);
+    const s = y > 40;
     if (s !== scrolled) setScrolled(s);
   };
+  // La barra delle azioni fluttua sopra i contenuti: si lascia il suo spazio in fondo.
+  const footerSpace = footer ? footerH + space.xxl : 0;
   const body = (
     <View
       style={{
         gap: space.xxl,
         paddingHorizontal: pad,
         paddingTop: tabRoot ? insets.top + 56 : title ? space.s : space.l,
-        paddingBottom: tabRoot ? insets.bottom + 110 : space.huge,
+        paddingBottom: (tabRoot ? insets.bottom + 110 : space.huge) + footerSpace,
       }}
     >
       {title ? (
@@ -65,7 +74,7 @@ export function Screen({
     </View>
   );
   return (
-    <SafeAreaView edges={tabRoot ? [] : edges} style={{ flex: 1, backgroundColor: palette.nero }}>
+    <SafeAreaView edges={tabRoot ? [] : footer ? edges.filter((e) => e !== 'bottom') : edges} style={{ flex: 1, backgroundColor: palette.nero }}>
       {scroll ? (
         <ScrollView
           onScroll={tabRoot ? onScroll : undefined}
@@ -83,7 +92,8 @@ export function Screen({
         <View style={{ flex: 1 }}>{children}</View>
       )}
       {tabRoot ? (
-        <View
+        <Glass
+          kind="bar"
           pointerEvents="none"
           accessibilityElementsHidden={!scrolled}
           importantForAccessibility={scrolled ? 'auto' : 'no-hide-descendants'}
@@ -96,13 +106,7 @@ export function Screen({
             paddingTop: insets.top,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: palette.barra,
-            borderBottomWidth: 0.5,
-            borderBottomColor: palette.filetto,
             opacity: scrolled ? 1 : 0,
-            ...(Platform.OS === 'web'
-              ? ({ backdropFilter: 'blur(24px) saturate(180%)', WebkitBackdropFilter: 'blur(24px) saturate(180%)', transition: 'opacity 0.2s' } as object)
-              : null),
           }}
         >
           {title ? (
@@ -110,11 +114,14 @@ export function Screen({
               {title}
             </Txt>
           ) : null}
-        </View>
+        </Glass>
       ) : null}
       {footer ? (
-        <View style={{ paddingHorizontal: pad, paddingTop: space.m, paddingBottom: space.m, gap: space.s, borderTopWidth: 0.5, borderTopColor: palette.filetto, backgroundColor: palette.barra }}>
-          {footer}
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: space.m, right: space.m, bottom: Math.max(insets.bottom, space.m) }}>
+          {/* Raggio concentrico: metà altezza del bottone + la distanza di 10. */}
+          <Glass onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ padding: 10, gap: space.s, borderRadius: t.minTouch / 2 + 10 }}>
+            {footer}
+          </Glass>
         </View>
       ) : null}
     </SafeAreaView>

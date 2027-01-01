@@ -1,0 +1,6 @@
+{
+  "installCommand": "npx --yes npm@11 install --include=dev",
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "framework": null,
+  "fluid": true
+}

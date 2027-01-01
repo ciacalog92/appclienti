@@ -1,0 +1,138 @@
+/* Barra delle schede in vetro. Posizioni e dimensioni di selezione e lente sono
+   scritte a ogni fotogramma da GlassDock.web.tsx; qui ci sono solo i materiali. */
+.dock {
+  --glass: rgba(250,250,251,.66);
+  --pressed: rgba(255,255,255,.96);
+  --ink: #232327;
+  --selected: #19191d;
+  --pill-fill: rgba(40,37,32,.095);
+  --edge: #0000004a;
+  --edge-soft: #00000014;
+  --shine: #fff;
+  --inner: #2a2c3814;
+  --lens-fill: rgba(255,255,255,.97);
+  --bevel: #5a5d7030;
+  --focus: #825208;
+  position: absolute;
+  z-index: 10;
+  touch-action: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dock[data-theme=dark] {
+  --glass: rgba(30,31,36,.62);
+  --pressed: rgba(38,39,45,.97);
+  --ink: #ececf1;
+  --selected: #ffdd96;
+  --pill-fill: rgba(255,255,255,.15);
+  --edge: #ffffff59;
+  --edge-soft: #ffffff24;
+  --shine: #ffffff4d;
+  --inner: #0000;
+  --lens-fill: rgba(52,53,60,.97);
+  --bevel: #0006;
+  --focus: #ffdc91;
+}
+.glass, .pill, .lens, .tab { position: absolute }
+.glass {
+  inset: 0;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
+  backdrop-filter: blur(14px) saturate(185%);
+  box-shadow: inset 0 0 1.5px 1px var(--shine), inset 0 9px 10px -7px var(--inner), inset 0 -7px 9px -7px var(--inner),
+              0 1px 3px #1010160d, 0 8px 22px #12131921;
+  transition: background-color .22s ease;
+}
+.dock[data-lift=true] .glass { background: var(--pressed) }
+/* Filo del bordo: più scuro ai lati, dove il vetro curva, quasi invisibile sopra e sotto. */
+.glass::after, .lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: .7px;
+  background: linear-gradient(90deg, var(--edge), var(--edge-soft) 16%, var(--edge-soft) 84%, var(--edge));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.pill {
+  left: 0;
+  top: calc((100% - var(--pill-h)) / 2);
+  width: var(--pill);
+  height: var(--pill-h);
+  border-radius: 999px;
+  background: var(--pill-fill);
+  pointer-events: none;
+}
+.tab {
+  top: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--label);
+  font-weight: 550;
+  line-height: 14px;
+  cursor: inherit;
+  touch-action: none;
+}
+.tab svg, .tab span { position: absolute; left: 50%; transform: translate(-50%,-50%); pointer-events: none }
+.tab svg { top: var(--icon-y) }
+.tab span { top: var(--label-y); white-space: nowrap }
+.tab[aria-selected=true] { color: var(--selected); font-weight: 650 }
+/* Mentre la lente è alzata colore e peso della selezione stanno solo sotto il vetro. */
+.dock[data-lift=true] .tab { color: var(--ink); font-weight: 550 }
+.tab:focus { outline: none }
+.tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -5px }
+.lens {
+  left: 0;
+  top: calc((100% - var(--lens-h)) / 2);
+  width: var(--lens);
+  height: var(--lens-h);
+  border-radius: 999px;
+  opacity: 0;
+  overflow: hidden;
+  background: var(--lens-fill);
+  box-shadow: 0 7px 14px -3px #1a203230, 0 1px 3px #1a20321f;
+  pointer-events: none;
+}
+.lens canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+/* Spessore del vetro: ombra morbida dentro il bordo, filo di luce e accenni di colore ai lati. */
+.lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 1.5px 1.2px var(--shine), inset 0 11px 11px -7px var(--bevel), inset 0 -8px 9px -6px var(--bevel),
+              inset 7px 0 9px -6px #ffb77a4d, inset -7px 0 9px -6px #76bdff59;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none }
+  .dock { --glass: #f8f9fb; --pressed: #fff; --lens-fill: #fff }
+  .dock[data-theme=dark] { --glass: #1e1f24; --pressed: #26272d; --lens-fill: #34353c }
+}
+/* Aumenta contrasto: superfici piene, bordo netto e selezione ben distinta. */
+@media (prefers-contrast: more) {
+  .glass { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 8px 22px #12131921 }
+  .dock { --glass: #fff; --pressed: #fff; --ink: #1d1d1f; --selected: #000; --edge: #3b3b40; --edge-soft: #3b3b40; --pill-fill: #fff1d6; --focus: #6b4304 }
+  .dock[data-theme=dark] { --glass: #141518; --pressed: #141518; --ink: #fff; --selected: #fff; --edge: #e4e4ea; --edge-soft: #e4e4ea; --pill-fill: #653e00; --focus: #ffe1a3 }
+  .glass::after { padding: 1.5px }
+  .pill { box-shadow: 0 0 0 1.5px var(--selected) }
+}
+@media (prefers-reduced-motion: reduce) { .glass { transition: none } }
+@media (forced-colors: active) {
+  .pill, .lens { display: none }
+  .tab[aria-selected=true] { color: Highlight; outline: 2px solid Highlight; outline-offset: -5px }
+}

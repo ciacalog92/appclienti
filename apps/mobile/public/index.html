@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
+    <title>Bottega Tech Siena</title>
+    <meta name="theme-color" content="#141518" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // Sull'app aggiunta alla schermata Home: col tema scuro il contenuto va a
+      // tutto schermo sotto la barra di stato (testo bianco); col tema chiaro
+      // resta "default" perché l'ora bianca non si leggerebbe sul fondo chiaro.
+      try {
+        if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'black-translucent');
+      } catch (e) {}
+    </script>
+    <meta name="apple-mobile-web-app-title" content="Bottega Tech" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="description" content="Le tue riparazioni, i tuoi dispositivi e i piani di assistenza di Bottega Tech, Siena." />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #f6f6f5;
+        color-scheme: light dark;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* App sulla schermata Home di iPhone: altezza vera dello schermo, vedi in fondo. */
+      html.alto { height: var(--alto); }
+      html.alto [aria-modal="true"],
+      html.alto div:has(> [aria-modal="true"]) { bottom: auto; height: var(--alto); }
+      /* I testi dell'app usano il carattere di sistema (SF Pro su iPhone). */
+      #root div[dir], #root input, #root textarea {
+        font-family: inherit;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #101114; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Per usare Bottega Tech attiva JavaScript.</noscript>
+    <div id="root"></div>
+    <script>
+      // iOS, nell'app aggiunta alla schermata Home, può dichiarare una pagina più
+      // corta dello schermo di quanto è alta la barra di stato: in basso resta una
+      // fascia vuota. Solo in quel caso si usa l'altezza vera dello schermo.
+      (function () {
+        var html = document.documentElement;
+        if (navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) return;
+        var barra = document.createElement('div');
+        barra.setAttribute('aria-hidden', 'true');
+        barra.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+        document.body.appendChild(barra);
+        function adatta() {
+          // Di lato, o in una finestra più stretta dello schermo, decide iOS.
+          if (Math.abs(screen.width - innerWidth) > 1) return html.classList.remove('alto');
+          // Una volta attiva resta: appena la pagina si allunga iOS corregge innerHeight,
+          // e togliendola qui la misura tornerebbe corta, all'infinito. La tastiera
+          // accorcia innerHeight molto più della barra di stato e non la attiva.
+          var manca = screen.height - innerHeight;
+          if (html.classList.contains('alto') || manca <= 0 || manca > barra.offsetHeight + 4) return;
+          html.style.setProperty('--alto', screen.height + 'px');
+          html.classList.add('alto');
+        }
+        // La pagina non scorre mai: dopo la tastiera torna al suo posto.
+        function riposa() {
+          var v = window.visualViewport;
+          if (scrollY > 0 && (!v || v.height * v.scale >= innerHeight - 4)) scrollTo(0, 0);
+        }
+        adatta();
+        // All'avvio iOS corregge le misure con qualche istante di ritardo.
+        [100, 400, 1200, 3000].forEach(function (ms) { setTimeout(adatta, ms); });
+        addEventListener('resize', adatta);
+        addEventListener('pageshow', adatta);
+        document.addEventListener('visibilitychange', adatta);
+        if (window.visualViewport) visualViewport.addEventListener('resize', function () { adatta(); setTimeout(riposa, 80); });
+        document.addEventListener('focusout', function () { setTimeout(riposa, 120); });
+      })();
+    </script>
+  </body>
+</html>

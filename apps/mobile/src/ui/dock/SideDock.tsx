@@ -2,24 +2,28 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheme } from '../../theme/tokens';
-import { Txt } from '../Txt';
 import { glassFallback, useGlass } from '../glass';
 import type { DockProps } from './model';
 
 /**
- * Sugli schermi larghi (iPhone aperto, iPad) la barra delle schede diventa una
- * colonna in vetro sul lato destro, come la barra laterale di iPadOS: il
- * contenuto resta libero al centro e i comandi stanno sotto il pollice destro.
+ * Sugli schermi larghi (iPhone Duo aperto, iPad, telefono in orizzontale) la
+ * barra delle schede diventa una colonna stretta di sole icone sul bordo
+ * destro: i comandi stanno raggruppati in basso, sotto il pollice, e il
+ * contenuto usa tutta la larghezza rimanente.
  */
-export const SIDE_BREAKPOINT = 600;
-export const SIDE_WIDTH = 84;
-export const SIDE_MARGIN = 12;
-const CELL = 68;
-const PAD = 6;
+export const SIDE_WIDTH = 56;
+export const SIDE_MARGIN = 8;
+const CELL = 48;
+const PAD = 4;
+
+/** Schermo largo, oppure proporzioni quasi quadrate come l'iPhone Duo aperto. */
+export function isSideLayout(width: number, height: number) {
+  return width >= 600 || (width >= 400 && width / Math.max(1, height) >= 0.6);
+}
 
 export function useSideDock() {
-  const { width } = useWindowDimensions();
-  return width >= SIDE_BREAKPOINT;
+  const { width, height } = useWindowDimensions();
+  return isSideLayout(width, height);
 }
 
 /** Spazio da lasciare a destra del contenuto quando il dock è laterale. */
@@ -51,60 +55,49 @@ export function SideDock({ items, active, select }: Omit<DockProps, 'bottom'>) {
 
   return (
     <View
-      pointerEvents="box-none"
+      ref={glass}
+      accessibilityRole="tablist"
+      accessibilityLabel="Sezioni principali"
       style={{
-        position: 'absolute', zIndex: 10, top: insets.top, bottom: insets.bottom,
-        right: SIDE_MARGIN + insets.right, width: SIDE_WIDTH, justifyContent: 'center',
+        position: 'absolute', zIndex: 10,
+        right: SIDE_MARGIN + insets.right, bottom: insets.bottom + 12,
+        width: SIDE_WIDTH, padding: PAD, borderRadius: SIDE_WIDTH / 2,
+        ...glassFallback(),
       }}
     >
-      <View
-        ref={glass}
-        accessibilityRole="tablist"
-        accessibilityLabel="Sezioni principali"
-        style={{ padding: PAD, borderRadius: SIDE_WIDTH / 2, ...glassFallback() }}
-      >
-        {active >= 0 ? (
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              position: 'absolute', left: PAD, right: PAD, top: PAD, height: CELL,
-              // Angoli concentrici con la colonna.
-              borderRadius: SIDE_WIDTH / 2 - PAD,
-              // Selezione piena, non un secondo vetro sopra il vetro.
-              backgroundColor: dark ? '#37383f' : '#ffffff',
-              boxShadow: dark ? '0 0 0 0.7px #ffffff38, 0 4px 10px #0005' : '0 0 0 0.7px #242d401f, 0 4px 10px #242b4017',
-              transform: [{ translateY: y }],
-            }}
-          />
-        ) : null}
-        {items.map(({ name, title, Icon }, i) => {
-          const selected = i === active;
-          return (
-            <Pressable
-              key={name}
-              accessibilityRole="tab"
-              accessibilityLabel={title}
-              accessibilityState={{ selected }}
-              onPress={() => { if (!selected) select(i); }}
-              style={({ pressed }) => ({
-                height: CELL, alignItems: 'center', justifyContent: 'center', gap: 3,
-                borderRadius: SIDE_WIDTH / 2 - PAD,
-                transform: [{ scale: pressed ? 0.92 : 1 }],
-              })}
-            >
-              <Icon size={24} color={selected ? on : off} />
-              <Txt
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.3}
-                weight={selected ? '700' : '500'}
-                style={{ fontSize: 11, lineHeight: 14, color: selected ? on : off }}
-              >
-                {title}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      {active >= 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute', top: PAD, left: PAD, width: CELL, height: CELL,
+            // Cerchio concentrico con la colonna; selezione piena, non vetro sopra vetro.
+            borderRadius: CELL / 2,
+            backgroundColor: dark ? '#37383f' : '#ffffff',
+            boxShadow: dark ? '0 0 0 0.7px #ffffff38, 0 3px 8px #0005' : '0 0 0 0.7px #242d401f, 0 3px 8px #242b4017',
+            transform: [{ translateY: y }],
+          }}
+        />
+      ) : null}
+      {items.map(({ name, title, Icon }, i) => {
+        const selected = i === active;
+        return (
+          <Pressable
+            key={name}
+            accessibilityRole="tab"
+            accessibilityLabel={title}
+            accessibilityState={{ selected }}
+            // Sul web il nome compare al passaggio del puntatore.
+            {...(Platform.OS === 'web' ? ({ title } as object) : null)}
+            onPress={() => { if (!selected) select(i); }}
+            style={({ pressed }) => ({
+              width: CELL, height: CELL, alignItems: 'center', justifyContent: 'center',
+              borderRadius: CELL / 2, transform: [{ scale: pressed ? 0.9 : 1 }],
+            })}
+          >
+            <Icon size={24} color={selected ? on : off} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

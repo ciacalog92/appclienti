@@ -1,155 +1,256 @@
 /// <reference types="expo/types" />
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useTheme } from '../../theme/ThemeProvider';
 import { scheme } from '../../theme/tokens';
-import { Refraction } from './Refraction.web';
-import { useLensPress } from './useLensPress';
-import { useDockSize } from './DockScroll';
-import { axisFor, dockWidth, edge, lensStretch, tabPosition, toggleWidth, type DockProps } from './model';
+import { createLens } from './lens.web';
+import { dockGeometry, DOCK_HEIGHT, ICON_Y, labelSize, LABEL_Y, LENS_HEIGHT, lensTarget, PILL_HEIGHT, SWELL, tabAt, type DockProps } from './model';
 import css from './glass.module.css';
 
-type Gesture = {
-  id: number;
-  startX: number;
-  startY: number;
-  left: number;
-  width: number;
-  axis: ReturnType<typeof axisFor>;
+/** Oltre questa distanza verticale dal dock il rilascio annulla la scelta. */
+const ESCAPE = 96;
+const FLAT = '(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)';
+
+type Spring = { at: number; v: number; to: number };
+function step(s: Spring, stiffness: number, damping: number, dt: number) {
+  // Passi brevi: la molla resta stabile anche se un fotogramma salta.
+  for (let left = dt; left > 0; left -= 1 / 240) {
+    const h = Math.min(left, 1 / 240);
+    s.v += ((s.to - s.at) * stiffness - s.v * damping) * h;
+    s.at += s.v * h;
+  }
+}
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ramp = (from: number, to: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+  return t * t * (3 - 2 * t);
 };
 
+/**
+ * Barra delle schede in vetro, sempre ferma in basso. Toccandola si allarga
+ * appena e dalla selezione si alza una lente che segue il dito, ingrandisce ogni
+ * scheda sul posto e ne piega i bordi. La pagina si apre al rilascio.
+ * Durante il gesto React non ridisegna nulla: si scrivono solo le trasformazioni.
+ */
 export function GlassDock({ items, active, select, bottom }: DockProps) {
   const { width } = useWindowDimensions();
-  const [preview, setPreview] = useState<number | null>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const gesture = useRef<Gesture | null>(null);
-  const [small, setSmall] = useDockSize(gesture);
-  const { pressed, raise, release, cancel: drop } = useLensPress();
-  const count = items.length;
-  const lit = preview ?? pressed ?? active;
-  const size = dockWidth(width, count, small);
-  const cell = (size - edge * 2 - toggleWidth) / count;
+  const { senior } = useTheme();
+  const geometry = dockGeometry(width, items.length);
 
-  const stretch = lensStretch(width, size, cell, small);
+  const bar = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const draw = useRef<ReturnType<typeof createLens>>(null);
+  const live = useRef({ geometry, active });
+  const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const handled = useRef(-Infinity);
+  const motion = useRef({
+    x: { at: geometry.centre(Math.max(0, active)), v: 0, to: geometry.centre(Math.max(0, active)) } as Spring,
+    lift: { at: 0, v: 0, to: 0 } as Spring,
+    shown: active >= 0 ? 1 : 0, drop: 0, frame: 0, last: 0,
+  });
 
-  const cancel = useCallback(() => {
-    drop();
+  function paint() {
+    const { x, lift, shown } = motion.current;
+    const g = live.current.geometry;
+    const l = lift.at;
+    // In corsa la lente si allunga e si abbassa un poco, poi si ricompone.
+    const rush = Math.min(0.07, Math.abs(x.v) / 9000) * Math.min(1, Math.max(0, l));
+    const w = mix(g.pill, g.lens, l) * (1 + rush);
+    const h = mix(PILL_HEIGHT, LENS_HEIGHT, l) * (1 - rush * 0.7);
+    const glass = ramp(0.04, 0.5, l);
+    if (bar.current) {
+      const lean = (x.at - g.width / 2) * 0.012 * l;
+      bar.current.style.transform = `translate3d(${lean}px,0,0) scale(${1 + SWELL * l})`;
+    }
+    if (pill.current) {
+      pill.current.style.transform = `translate3d(${x.at - g.pill / 2}px,0,0) scale(${w / g.pill},${h / PILL_HEIGHT})`;
+      pill.current.style.opacity = String(shown * (1 - glass));
+    }
+    if (lens.current) {
+      lens.current.style.transform = `translate3d(${x.at - g.lens / 2}px,0,0) scale(${w / g.lens},${h / LENS_HEIGHT})`;
+      lens.current.style.opacity = String(shown * glass);
+      if (glass > 0) draw.current?.(x.at);
+    }
+  }
+
+  function tick(now: number) {
+    const m = motion.current;
+    const dt = Math.min(0.04, Math.max(0.001, (now - m.last) / 1000));
+    m.last = now;
+    const held = !!gesture.current;
+    if (held && gesture.current!.moved) step(m.x, 1100, 58, dt);
+    else step(m.x, 330, 30, dt);
+    // La lente si posa solo quando è arrivata sulla scheda scelta.
+    if (!held && m.lift.to && now > m.drop && Math.abs(m.x.to - m.x.at) < 3) m.lift.to = 0;
+    step(m.lift, m.lift.to ? 420 : 300, m.lift.to ? 29 : 27, dt);
+    if (bar.current) bar.current.dataset.lift = String(m.lift.to === 1);
+    const settled = !held && !m.lift.to && Math.abs(m.lift.at) < 0.002 && Math.abs(m.lift.v) < 0.02
+      && Math.abs(m.x.to - m.x.at) < 0.1 && Math.abs(m.x.v) < 2;
+    if (settled) {
+      m.lift.at = m.lift.v = m.x.v = 0;
+      m.x.at = m.x.to;
+    }
+    paint();
+    m.frame = settled ? 0 : requestAnimationFrame(tick);
+  }
+
+  function run() {
+    const m = motion.current;
+    if (matchMedia(FLAT).matches) {
+      m.lift.to = m.lift.at = m.x.v = 0;
+      m.x.at = m.x.to;
+      return paint();
+    }
+    if (m.frame) return;
+    m.last = performance.now();
+    m.frame = requestAnimationFrame(tick);
+  }
+
+  /** Riporta la selezione sulla scheda aperta. */
+  function rest() {
+    const { geometry: g, active: i } = live.current;
+    const m = motion.current;
     gesture.current = null;
-    track.current?.style.removeProperty('--finger');
-    track.current?.style.removeProperty('--shine');
-    setPreview(null);
-  }, [drop]);
+    if (i >= 0) m.x.to = g.centre(i);
+    m.shown = i >= 0 ? 1 : 0;
+    m.lift.to = 0;
+    run();
+  }
+
+  // Tema, larghezza e modalità senior cambiano la striscia disegnata nella lente.
+  useLayoutEffect(() => {
+    const m = motion.current;
+    live.current = { geometry, active };
+    gesture.current = null;
+    m.x.at = m.x.to = geometry.centre(Math.max(0, active));
+    m.x.v = m.lift.at = m.lift.v = m.lift.to = 0;
+    const tabs = bar.current && [...bar.current.querySelectorAll<HTMLElement>('[role=tab]')];
+    draw.current = tabs && canvas.current
+      ? scheme === 'dark'
+        ? createLens(canvas.current, tabs, geometry, [255, 221, 150], [52, 53, 60])
+        : createLens(canvas.current, tabs, geometry, [25, 25, 29], [255, 255, 255])
+      : null;
+    paint();
+    // La scheda aperta è gestita dall'effetto successivo.
+  }, [width, senior, items.length]);
 
   useEffect(() => {
-    window.addEventListener('blur', cancel);
-    window.addEventListener('resize', cancel);
+    live.current = { geometry, active };
+    if (gesture.current) return;
+    const m = motion.current;
+    // Dal profilo la selezione ricompare direttamente sulla scheda scelta.
+    if (active >= 0 && !m.shown) m.x.at = geometry.centre(active);
+    m.shown = active >= 0 ? 1 : 0;
+    if (active >= 0) m.x.to = geometry.centre(active);
+    run();
+  }, [active]);
+
+  useEffect(() => {
+    window.addEventListener('blur', rest);
     return () => {
-      window.removeEventListener('blur', cancel);
-      window.removeEventListener('resize', cancel);
+      window.removeEventListener('blur', rest);
+      cancelAnimationFrame(motion.current.frame);
+      motion.current.frame = 0;
     };
-  }, [cancel]);
+  }, []);
+
+  /** Posizione del dito nelle misure della barra a riposo. */
+  function local(e: PointerEvent<HTMLDivElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    return ((e.clientX - box.left) * geometry.width) / box.width;
+  }
 
   function choose(i: number) {
-    release(i);
-    track.current?.querySelectorAll('button')[i]?.focus({ preventScroll: true });
+    const m = motion.current;
+    if (!m.shown) m.x.at = geometry.centre(i);
+    m.shown = 1;
+    m.x.to = geometry.centre(i);
+    run();
     if (i !== active) select(i);
   }
 
   function start(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0 || gesture.current) return;
-    const { left, width } = e.currentTarget.getBoundingClientRect();
-    gesture.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left, width, axis: null };
-    // La cattura sulla pista mantiene il gesto anche quando il dito esce dal pulsante.
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    // La cattura mantiene il gesto anche quando il dito esce dalla barra.
     e.currentTarget.setPointerCapture(e.pointerId);
-    raise(Math.round(tabPosition(e.clientX - left, width, count)));
+    const m = motion.current;
+    const centre = geometry.centre(tabAt(local(e), geometry));
+    if (!m.shown) m.x.at = centre;
+    m.shown = 1;
+    m.x.to = centre;
+    m.lift.to = 1;
+    m.drop = performance.now() + 170;
+    run();
   }
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
-    g.axis ??= axisFor(e.clientX - g.startX, e.clientY - g.startY);
-    if (g.axis !== 'x') return;
-    // La larghezza può essere ancora in transizione al primo contatto.
-    const { left, width } = e.currentTarget.getBoundingClientRect();
-    const pos = tabPosition(e.clientX - left, width, count);
-    // Aggiornamento continuo sul livello composito, senza navigare a ogni pixel.
-    e.currentTarget.style.setProperty('--finger', pos * 100 + '%');
-    e.currentTarget.style.setProperty('--shine', 75 - (pos * 54) / (count - 1) + '%');
-    setPreview(Math.round(pos));
+    if (!g.moved && Math.abs(e.clientX - g.x) < 5) return;
+    g.moved = true;
+    // Con Riduci movimento la selezione passa da una scheda all'altra senza scorrere.
+    motion.current.x.to = matchMedia(FLAT).matches
+      ? geometry.centre(tabAt(local(e), geometry))
+      : lensTarget(local(e), geometry);
+    run();
   }
 
   function end(e: PointerEvent<HTMLDivElement>) {
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-    const axis = g.axis ?? axisFor(dx, dy);
-    cancel();
-    if (axis === 'y') {
-      if (Math.abs(dy) >= 24) setSmall(dy > 0);
-    } else if (Math.abs(dy) < 84) {
-      const { left, width } = axis === 'x' ? e.currentTarget.getBoundingClientRect() : g;
-      choose(Math.round(tabPosition(e.clientX - left, width, count)));
-    }
+    handled.current = performance.now();
+    if (Math.abs(e.clientY - g.y) > ESCAPE) return rest();
+    const i = tabAt(local(e), geometry);
+    gesture.current = null;
+    choose(i);
   }
 
   function key(e: KeyboardEvent<HTMLButtonElement>, i: number) {
-    if (e.key === 'Escape') return cancel();
+    const count = items.length;
     const next = { ArrowRight: (i + 1) % count, ArrowLeft: (i + count - 1) % count, Home: 0, End: count - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
+    bar.current?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus({ preventScroll: true });
     choose(next);
   }
 
-  const vars = {
-    bottom, width: size, padding: edge, '--slot': 100 / count + '%',
-    '--count': count, '--sx': stretch.x, '--sy': stretch.y,
-    '--glint': (Math.max(0, lit) * 100) / (count - 1) + '%',
-    '--at': Math.max(0, lit) * 100 + '%', '--label': cell < 68 ? '10.5px' : cell < 76 ? '11px' : '12px',
+  const abort = (e: PointerEvent<HTMLDivElement>) => { if (gesture.current?.id === e.pointerId) rest(); };
+  const style = {
+    bottom, width: geometry.width, height: DOCK_HEIGHT, left: `calc(50% - ${geometry.width / 2}px)`,
+    '--pill': `${geometry.pill}px`, '--pill-h': `${PILL_HEIGHT}px`,
+    '--lens': `${geometry.lens}px`, '--lens-h': `${LENS_HEIGHT}px`,
+    '--icon-y': `${ICON_Y}px`, '--label-y': `${LABEL_Y}px`,
+    '--label': `${labelSize(geometry, senior)}px`,
   } as CSSProperties;
-  const action = small ? 'Espandi dock' : 'Riduci dock';
+
   return (
-    <div className={css.dock} style={vars} data-small={small} data-theme={scheme}>
-      <div
-        ref={track} role="tablist" aria-label="Sezioni principali"
-        className={css.track} data-drag={preview !== null} data-lift={pressed !== null || preview !== null}
-        onPointerDown={start} onPointerMove={move} onPointerUp={end}
-        onPointerCancel={(e) => { if (gesture.current?.id === e.pointerId) cancel(); }}
-        onLostPointerCapture={(e) => { if (gesture.current?.id === e.pointerId) cancel(); }}
-      >
-        <div aria-hidden="true" className={css.slider} data-visible={lit >= 0}>
-          <div className={css.lens}>
-            <Refraction className={css.field}>
-              <div className={css.projection}>
-                {items.map(({ name, Icon }) => (
-                  <div key={name} className={css.reflected}>
-                    <Icon size={25} color="currentColor" />
-                  </div>
-                ))}
-              </div>
-            </Refraction>
-          </div>
-        </div>
-        {items.map(({ name, title, Icon }, i) => (
-          <button
-            key={name} type="button" className={css.tab} role="tab" aria-label={title}
-            aria-selected={i === active} data-lit={i === lit} tabIndex={i === Math.max(0, active) ? 0 : -1}
-            onKeyDown={(e) => key(e, i)}
-            // Mouse e tocco sono già gestiti da pointerup. Qui arrivano tastiera e tecnologie assistive.
-            onClick={(e) => { if (!e.detail) choose(i); }}
-          >
-            <Icon size={23} color="currentColor" />
-            <span>{title}</span>
-          </button>
-        ))}
+    <div
+      ref={bar} className={css.dock} style={style} data-theme={scheme}
+      role="tablist" aria-label="Sezioni principali"
+      onPointerDown={start} onPointerMove={move} onPointerUp={end}
+      onPointerCancel={abort} onLostPointerCapture={abort}
+    >
+      <div aria-hidden="true" className={css.glass} />
+      <div aria-hidden="true" ref={pill} className={css.pill} />
+      {items.map(({ name, title, Icon }, i) => (
+        <button
+          key={name} type="button" className={css.tab} role="tab" aria-label={title}
+          aria-selected={i === active} tabIndex={i === Math.max(0, active) ? 0 : -1}
+          style={{ left: geometry.centre(i) - geometry.pitch / 2, width: geometry.pitch }}
+          onKeyDown={(e) => key(e, i)}
+          // Dito e mouse sono già gestiti al rilascio. Qui arrivano tastiera e tecnologie assistive.
+          onClick={() => { if (performance.now() - handled.current > 500) choose(i); }}
+        >
+          <Icon size={25} color="currentColor" />
+          <span>{title}</span>
+        </button>
+      ))}
+      <div aria-hidden="true" ref={lens} className={css.lens}>
+        <canvas ref={canvas} />
       </div>
-      <button
-        type="button" className={css.toggle} style={{ width: toggleWidth }} title={action}
-        aria-label={action} aria-expanded={!small} onClick={() => { cancel(); setSmall(!small); }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="m5.5 9 6.5 6.5L18.5 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
     </div>
   );
 }

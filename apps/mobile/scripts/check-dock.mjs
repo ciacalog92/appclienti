@@ -1,67 +1,26 @@
 import assert from 'node:assert/strict';
-import { axisFor, createDockScrollTracker, dockWidth, edge, lensStretch, tabPosition, toggleWidth } from '../src/ui/dock/model.ts';
+import { dockBottom, dockGeometry, DOCK_PAD, lensTarget, SWELL, tabAt } from '../src/ui/dock/model.ts';
 
-assert.equal(axisFor(2, 4), null);
-assert.equal(axisFor(5, 1), 'x');
-assert.equal(axisFor(-18, 7), 'x');
-assert.equal(axisFor(3, -32), 'y');
-assert.equal(axisFor(6, 40), 'y');
-
-for (const viewport of [320, 360, 375, 390, 430, 768]) {
-  const count = 4;
-  assert.ok(dockWidth(viewport, count, true) < dockWidth(viewport, count, false));
-  for (const small of [true, false]) {
-    const track = dockWidth(viewport, count, small) - edge * 2 - toggleWidth;
-    const slot = track / count;
-    const dock = dockWidth(viewport, count, small);
-    const stretch = lensStretch(viewport, dock, slot, small);
-    assert.ok(stretch.x > 1.2 && stretch.x <= 1.4 && stretch.y > 1.2);
-    // Anche sulla prima scheda restano visibili il bordo e il breve rimbalzo della lente.
-    const inset = (viewport - dock) / 2 + edge;
-    assert.ok(inset - slot * (stretch.x - 1) * 1.06 / 2 >= 2);
-    assert.ok(slot * (stretch.x - 1) / 2 < toggleWidth / 2);
-    const at = (x) => tabPosition(x, track, count);
-    assert.ok(slot >= 44 && toggleWidth >= 44);
-    assert.equal(at(-20), 0);
-    assert.equal(at(track + 100), count - 1);
-    for (let i = 0; i < count; i++) {
-      const centre = (i + 0.5) * slot;
-      assert.equal(at(centre), i);
-      assert.equal(Math.round(at(centre - slot * 0.49)), i);
-      assert.equal(Math.round(at(centre + slot * 0.49)), i);
-      if (i < count - 1) {
-        assert.equal(at(centre + slot * 0.25), i + 0.25);
-        assert.equal(at(centre + slot * 0.5), i + 0.5);
-      }
-    }
+for (const viewport of [320, 360, 375, 390, 430, 599]) {
+  const g = dockGeometry(viewport, 4);
+  const side = (viewport - g.width) / 2;
+  assert.ok(g.pitch >= 44, 'area di tocco');
+  // Selezione a filo dei due estremi e barra simmetrica.
+  assert.ok(Math.abs(g.centre(0) - g.pill / 2 - DOCK_PAD) < 1e-9);
+  assert.ok(Math.abs(g.centre(3) + g.pill / 2 - (g.width - DOCK_PAD)) < 1e-9);
+  // Barra allargata, lente agli estremi e cedimento dell'elastico restano nello schermo.
+  const reach = (g.width / 2 - lensTarget(-1000, g) + g.lens / 2) * (1 + SWELL);
+  assert.ok(viewport / 2 - reach >= 0, `lente fuori dallo schermo a ${viewport}`);
+  assert.ok(side - (g.width * SWELL) / 2 >= 8);
+  for (let i = 0; i < 4; i++) {
+    assert.equal(tabAt(g.centre(i), g), i);
+    assert.equal(tabAt(g.centre(i) - g.pitch * 0.49, g), i);
+    assert.equal(tabAt(g.centre(i) + g.pitch * 0.49, g), i);
+    assert.equal(lensTarget(g.centre(i), g), g.centre(i));
   }
+  assert.equal(tabAt(-50, g), 0);
+  assert.equal(tabAt(viewport + 50, g), 3);
 }
-console.log('Dock e lente verificati su sei larghezze in entrambe le modalità.');
-
-const home = createDockScrollTracker();
-const scroll = (y) => home.update(y, 220);
-assert.equal(home.resume(), false);
-assert.equal(scroll(-50), null); // Rimbalzo in alto
-assert.equal(scroll(0), null);
-assert.equal(scroll(10), null);
-assert.equal(scroll(22), null);
-assert.equal(scroll(32), true);
-assert.equal(scroll(31), null);
-assert.equal(scroll(35), null);
-assert.equal(scroll(29), null);
-assert.equal(scroll(23), false); // Risalita anche lontano dalla cima
-assert.equal(scroll(120), true);
-assert.equal(scroll(250), true);
-assert.equal(scroll(225), null);
-assert.equal(scroll(220), null); // Il rientro dal rimbalzo non espande il dock
-assert.equal(scroll(215), null);
-const other = createDockScrollTracker();
-assert.equal(other.resume(), false);
-assert.equal(other.update(100, 0), null);
-assert.equal(other.update(12, 12), null);
-assert.equal(home.resume(), true);
-assert.equal(scroll(208), null); // Nessuna deriva della scheda precedente
-assert.equal(scroll(200), false);
-assert.equal(scroll(8), false);
-assert.equal(scroll(0), false);
-console.log('Scorrimento, inversioni brevi, rimbalzi e cambio scheda verificati.');
+assert.equal(dockBottom(34), 21);
+assert.equal(dockBottom(0), 12);
+console.log('Dock, selezione e lente verificati su sei larghezze.');

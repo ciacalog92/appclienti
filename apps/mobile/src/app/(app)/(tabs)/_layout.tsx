@@ -2,8 +2,8 @@ import { Tabs } from 'expo-router/js-tabs';
 import { type ComponentType } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DockScrollProvider } from '../../../ui/dock/DockScroll';
 import { GlassDock } from '../../../ui/dock/GlassDock';
+import { dockBottom } from '../../../ui/dock/model';
 import { useAuth } from '../../../lib/auth';
 import { useUnreadCount } from '../../../lib/data';
 import { brand, palette, space } from '../../../theme/tokens';
@@ -115,7 +115,7 @@ function MenuBar({ state, navigateToTab }: BarProps) {
         <GlassDock
           items={BAR}
           active={BAR.findIndex(({ name }) => name === current)}
-          bottom={insets.bottom + 12}
+          bottom={dockBottom(insets.bottom)}
           select={(index) => navigate(BAR[index].name)}
         />
       )}
@@ -125,15 +125,13 @@ function MenuBar({ state, navigateToTab }: BarProps) {
 
 export default function TabsLayout() {
   return (
-    <DockScrollProvider>
-      <Tabs
-        tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
-        screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
-      >
-        {SECTIONS.map(({ name, title }) => (
-          <Tabs.Screen key={name} name={name} options={{ title }} />
-        ))}
-      </Tabs>
-    </DockScrollProvider>
+    <Tabs
+      tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
+      screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
+    >
+      {SECTIONS.map(({ name, title }) => (
+        <Tabs.Screen key={name} name={name} options={{ title }} />
+      ))}
+    </Tabs>
   );
 }

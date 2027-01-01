@@ -8,56 +8,58 @@ export type DockProps = {
   select: (index: number) => void;
 };
 
-export const edge = 5;
-export const toggleWidth = 44;
-export const smallCell = 46;
+/**
+ * Misure della barra delle schede di iOS, prese da una registrazione su iPhone:
+ * barra alta 62 a 21 punti dai bordi, selezione 88×54, lente 106×70.
+ */
+export const DOCK_HEIGHT = 62;
+export const DOCK_MARGIN = 21;
+export const DOCK_PAD = 4;
+export const PILL_HEIGHT = DOCK_HEIGHT - DOCK_PAD * 2;
+export const LENS_HEIGHT = 70;
+/** La selezione è più larga del passo fra le schede. */
+const OVERLAP = 9;
+/** Oltre questa larghezza la barra resta centrata. */
+const MAX_WIDTH = 420;
+/** La lente è più larga della selezione di una misura fissa: resta nello schermo anche sui telefoni grandi. */
+const LENS_GROW = 18;
+/** Quanto la lente ingrandisce, e quanto si allarga la barra mentre la si tocca. */
+export const ZOOM = 1.2;
+export const SWELL = 0.042;
+/** Centri di icona e nome, dall'alto della barra. */
+export const ICON_Y = 24.5;
+export const LABEL_Y = 46;
 
-export function dockWidth(viewport: number, count: number, small: boolean) {
-  const available = viewport - (viewport < 360 ? 16 : 24);
-  return Math.min(available, small ? smallCell * count + toggleWidth + edge * 2 : 520);
+export function dockGeometry(viewport: number, count: number) {
+  const width = Math.min(MAX_WIDTH, viewport - DOCK_MARGIN * 2);
+  const pitch = (width - DOCK_PAD * 2 - OVERLAP) / count;
+  const pill = pitch + OVERLAP;
+  const centre = (i: number) => DOCK_PAD + pill / 2 + i * pitch;
+  return { width, pitch, pill, lens: pill + LENS_GROW, centre, count };
+}
+export type DockGeometry = ReturnType<typeof dockGeometry>;
+
+/** Corpo dei nomi: con Testo grande cresce, ma sugli schermi stretti i nomi non si toccano. */
+export function labelSize(g: DockGeometry, senior: boolean) {
+  return Math.min(senior ? 12.5 : 11, g.pitch * 0.168);
 }
 
-/** I centri delle schede hanno coordinate 0, 1, 2, … anche dopo il ridimensionamento. */
-export function tabPosition(x: number, trackWidth: number, count: number) {
-  return Math.min(count - 1, Math.max(0, (x * count) / trackWidth - 0.5));
+/** La scheda più vicina a un punto della barra. */
+export function tabAt(x: number, g: DockGeometry) {
+  return Math.min(g.count - 1, Math.max(0, Math.round((x - g.centre(0)) / g.pitch)));
 }
 
-export function axisFor(dx: number, dy: number) {
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return null;
-  return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+/** La lente segue il dito e agli estremi cede appena, come un elastico. */
+export function lensTarget(x: number, g: DockGeometry) {
+  const first = g.centre(0);
+  const last = g.centre(g.count - 1);
+  const give = (d: number) => 7 * (1 - 1 / (1 + d / 40));
+  if (x < first) return first - give(first - x);
+  if (x > last) return last + give(x - last);
+  return x;
 }
 
-/** Ogni scheda conserva la sua direzione di lettura. Misure in punti logici. */
-export function createDockScrollTracker() {
-  let last = 0;
-  let travel = 0;
-  let compact = false;
-
-  return {
-    resume() {
-      travel = 0;
-      return compact;
-    },
-    update(offset: number, maxOffset: number): boolean | null {
-      // I rimbalzi elastici oltre gli estremi non sono cambi di direzione.
-      const y = Math.max(0, Math.min(offset, maxOffset));
-      const delta = y - last;
-      last = y;
-      if (!delta) return null;
-      travel = travel * delta < 0 ? delta : travel + delta;
-
-      // Bastano pochi punti per richiamare le etichette mentre si risale.
-      if (delta < 0 && (travel <= -12 || y <= 2)) compact = false;
-      else if (travel >= 24 && y >= 32) compact = true;
-      else return null;
-      travel = 0;
-      return compact;
-    },
-  };
-}
-
-/** Margine utile sulla prima scheda, anche durante il rimbalzo della lente. */
-export function lensStretch(viewport: number, dock: number, cell: number, small: boolean) {
-  const available = Math.max(0, viewport - dock + edge * 2 - 6);
-  return { x: 1 + Math.min(small ? 0.39 : 0.3, available / cell), y: small ? 1.24 : 1.23 };
+/** La barra sta sempre in basso, sopra l'indicatore Home. */
+export function dockBottom(insetBottom: number) {
+  return insetBottom > 13 ? Math.max(12, insetBottom - 13) : 12;
 }

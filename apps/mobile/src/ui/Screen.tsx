@@ -3,7 +3,8 @@ import { Platform, RefreshControl, ScrollView, View, type ScrollViewProps } from
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { brand, palette, radius, space } from '../theme/tokens';
 import { contentWidth, Insegna, StudioHeader } from './Cornice';
-import { DockScrollView } from './dock/DockScroll';
+import { dockBottom, DOCK_HEIGHT } from './dock/model';
+import { TabScrollView } from './dock/TabScroll';
 import { Atelier } from './atelier/Atelier';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
@@ -50,7 +51,7 @@ export function Screen({
   // La rispettano testi e schede; sfondi e testate arrivano fino al bordo.
   const rail = tabRoot ? sideInset : insets.right;
   const [footerH, setFooterH] = useState(0);
-  const ContentScroll = tabRoot ? DockScrollView : ScrollView;
+  const ContentScroll = tabRoot ? TabScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
   const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
   const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} inset={rail} /> : null;
@@ -60,7 +61,7 @@ export function Screen({
       <View style={{ paddingRight: rail }}>
         <View style={{
           ...column, gap: space.xl, paddingTop: space.xl,
-          paddingBottom: tabRoot ? (side ? space.huge + insets.bottom : insets.bottom + 110) : footer ? footerH + space.xxl : space.huge,
+          paddingBottom: tabRoot ? (side ? space.huge + insets.bottom : dockBottom(insets.bottom) + DOCK_HEIGHT + space.xxxl) : footer ? footerH + space.xxl : space.huge,
         }}>
           <DemoBanner />
           {headerRight}

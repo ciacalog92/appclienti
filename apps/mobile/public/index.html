@@ -45,6 +45,10 @@
         height: 100%;
         flex: 1;
       }
+      /* App sulla schermata Home di iPhone: altezza vera dello schermo, vedi in fondo. */
+      html.alto { height: var(--alto); }
+      html.alto [aria-modal="true"],
+      html.alto div:has(> [aria-modal="true"]) { bottom: auto; height: var(--alto); }
       /* I testi dell'app usano il carattere di sistema (SF Pro su iPhone). */
       #root div[dir], #root input, #root textarea {
         font-family: inherit;
@@ -57,5 +61,40 @@
   <body>
     <noscript>Per usare Bottega Tech attiva JavaScript.</noscript>
     <div id="root"></div>
+    <script>
+      // iOS, nell'app aggiunta alla schermata Home, può dichiarare una pagina più
+      // corta dello schermo di quanto è alta la barra di stato: in basso resta una
+      // fascia vuota. Solo in quel caso si usa l'altezza vera dello schermo.
+      (function () {
+        var html = document.documentElement;
+        if (navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) return;
+        var barra = document.createElement('div');
+        barra.setAttribute('aria-hidden', 'true');
+        barra.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+        document.body.appendChild(barra);
+        function adatta() {
+          var manca = screen.height - innerHeight;
+          var verticale = innerHeight > innerWidth && Math.abs(screen.width - innerWidth) <= 1;
+          if (verticale && manca > 0 && manca <= barra.offsetHeight + 4) {
+            html.style.setProperty('--alto', screen.height + 'px');
+            html.classList.add('alto');
+          } else if (!verticale || manca <= 0) html.classList.remove('alto');
+          // Negli altri casi è aperta la tastiera: l'altezza non si tocca.
+        }
+        // La pagina non scorre mai: dopo la tastiera torna al suo posto.
+        function riposa() {
+          var v = window.visualViewport;
+          if (scrollY > 0 && (!v || v.height * v.scale >= innerHeight - 4)) scrollTo(0, 0);
+        }
+        adatta();
+        // All'avvio iOS corregge le misure con qualche istante di ritardo.
+        [100, 400, 1200, 3000].forEach(function (ms) { setTimeout(adatta, ms); });
+        addEventListener('resize', adatta);
+        addEventListener('pageshow', adatta);
+        document.addEventListener('visibilitychange', adatta);
+        if (window.visualViewport) visualViewport.addEventListener('resize', function () { adatta(); setTimeout(riposa, 80); });
+        document.addEventListener('focusout', function () { setTimeout(riposa, 120); });
+      })();
+    </script>
   </body>
 </html>

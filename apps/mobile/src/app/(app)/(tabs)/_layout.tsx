@@ -17,6 +17,7 @@ import {
   Txt,
 } from '../../../ui';
 import { glassFallback, useGlass } from '../../../ui/glass';
+import { SIDE_MARGIN, SIDE_WIDTH, SideDock, useSideDock, useSideInset } from '../../../ui/dock/SideDock';
 
 type Icon = ComponentType<{ size?: number; color?: string }>;
 
@@ -59,7 +60,10 @@ function MenuBar({ state, navigateToTab }: BarProps) {
     .map((p) => p[0]?.toUpperCase())
     .join('');
   const onProfile = current === 'profilo';
-  const profileGlass = useGlass('dark', true);
+  const side = useSideDock();
+  // Sopra la testata nera il vetro è scuro; nella colonna laterale segue il tema.
+  const profileGlass = useGlass(side ? 'auto' : 'dark', true);
+  const gold = side ? palette.oro : brand.oro;
 
   return (
     <>
@@ -73,7 +77,8 @@ function MenuBar({ state, navigateToTab }: BarProps) {
         style={({ pressed }) => ({
           position: 'absolute',
           top: insets.top + 10,
-          right: Math.max(0, (width - contentWidth) / 2) + space.l,
+          // Con il dock laterale il profilo sta in cima alla colonna, allineato ad essa.
+          right: side ? SIDE_MARGIN + insets.right + (SIDE_WIDTH - 44) / 2 : Math.max(0, (width - contentWidth) / 2) + space.l,
           zIndex: 20,
           width: 44,
           height: 44,
@@ -81,37 +86,47 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           alignItems: 'center',
           justifyContent: 'center',
           // Stesso vetro del dock: è un controllo che galleggia sopra la testata.
-          ...glassFallback('dark'),
-          ...(onProfile ? { borderWidth: 2, borderColor: brand.oro } : null),
+          ...glassFallback(side ? 'auto' : 'dark'),
+          ...(onProfile ? { borderWidth: 2, borderColor: gold } : null),
           transform: [{ scale: pressed ? 0.92 : 1 }],
         })}
       >
         {initials ? (
-          <Txt weight="700" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: brand.oro, fontSize: 16, lineHeight: 20 }}>
+          <Txt weight="700" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ color: gold, fontSize: 16, lineHeight: 20 }}>
             {initials}
           </Txt>
         ) : (
-          <IconPerson size={24} color={brand.oro} />
+          <IconPerson size={24} color={gold} />
         )}
         {count ? <View style={{ position: 'absolute', top: 1, right: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: palette.sienaSulNero, borderWidth: 2, borderColor: brand.fondo }} /> : null}
       </Pressable>
 
-      <GlassDock
-        items={BAR}
-        active={BAR.findIndex(({ name }) => name === current)}
-        bottom={insets.bottom + 12}
-        select={(index) => navigate(BAR[index].name)}
-      />
+      {side ? (
+        <SideDock
+          items={BAR}
+          active={BAR.findIndex(({ name }) => name === current)}
+          select={(index) => navigate(BAR[index].name)}
+        />
+      ) : (
+        <GlassDock
+          items={BAR}
+          active={BAR.findIndex(({ name }) => name === current)}
+          bottom={insets.bottom + 12}
+          select={(index) => navigate(BAR[index].name)}
+        />
+      )}
     </>
   );
 }
 
 export default function TabsLayout() {
+  // Con il dock laterale le schede lasciano libera la colonna di destra.
+  const sideInset = useSideInset();
   return (
     <DockScrollProvider>
       <Tabs
         tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
-        screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
+        screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero, paddingRight: sideInset } }}
       >
         {SECTIONS.map(({ name, title }) => (
           <Tabs.Screen key={name} name={name} options={{ title }} />

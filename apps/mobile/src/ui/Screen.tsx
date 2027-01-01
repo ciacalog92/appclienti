@@ -8,6 +8,7 @@ import { Atelier } from './atelier/Atelier';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 import { glassFallback, useGlass } from './glass';
+import { useSideDock } from './dock/SideDock';
 
 /** Testata comune, contenuto scorrevole e azioni fisse delle schermate. */
 export function Screen({
@@ -43,6 +44,7 @@ export function Screen({
 } & Pick<ScrollViewProps, 'keyboardShouldPersistTaps'>) {
   const insets = useSafeAreaInsets();
   const footerGlass = useGlass();
+  const side = useSideDock();
   const [footerH, setFooterH] = useState(0);
   const ContentScroll = tabRoot ? DockScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
@@ -53,7 +55,7 @@ export function Screen({
       {atelier && title ? <Atelier title={title}>{heading}</Atelier> : heading}
       <View style={{
         ...column, gap: space.xl, paddingTop: space.xl,
-        paddingBottom: tabRoot ? insets.bottom + 110 : footer ? footerH + space.xxl : space.huge,
+        paddingBottom: tabRoot ? (side ? space.huge + insets.bottom : insets.bottom + 110) : footer ? footerH + space.xxl : space.huge,
       }}>
         <DemoBanner />
         {headerRight}
@@ -66,7 +68,7 @@ export function Screen({
       {top ? (
         <View style={{ paddingTop: insets.top, backgroundColor: brand.fondo }}>
           <View style={{
-            ...column, paddingRight: tabRoot ? 78 : space.l, minHeight: 64,
+            ...column, paddingRight: tabRoot && !side ? 78 : space.l, minHeight: 64,
             paddingVertical: space.s, justifyContent: 'center',
           }}>
             <Insegna size="piccola" />

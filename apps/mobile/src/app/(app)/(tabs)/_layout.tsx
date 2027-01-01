@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassDock } from '../../../ui/dock/GlassDock';
@@ -123,14 +123,29 @@ function MenuBar({ state, navigateToTab }: BarProps) {
   );
 }
 
+/**
+ * Le sezioni si preparano una alla volta mentre la Home è ferma: alla prima
+ * apertura la testata nera è già al suo posto, senza un lampo bianco.
+ */
+function usePrepared() {
+  const [count, setCount] = useState(1);
+  useEffect(() => {
+    if (count >= SECTIONS.length) return;
+    const timer = setTimeout(() => setCount(count + 1), count === 1 ? 900 : 200);
+    return () => clearTimeout(timer);
+  }, [count]);
+  return count;
+}
+
 export default function TabsLayout() {
+  const prepared = usePrepared();
   return (
     <Tabs
       tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
       screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
     >
-      {SECTIONS.map(({ name, title }) => (
-        <Tabs.Screen key={name} name={name} options={{ title }} />
+      {SECTIONS.map(({ name, title }, i) => (
+        <Tabs.Screen key={name} name={name} options={{ title, lazy: i >= prepared }} />
       ))}
     </Tabs>
   );

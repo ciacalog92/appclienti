@@ -10,12 +10,21 @@ interface IconProps {
   size?: number;
   color?: string;
 }
+/** Le icone delle sezioni hanno anche la versione piena, per la scheda selezionata. */
+type TabIconProps = IconProps & { filled?: boolean };
 
 const W = 1.8;
 const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none' as const, accessible: false });
 const line = (color: string) => ({ stroke: color, strokeWidth: W, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const });
 
-export function IconBottega({ size = 24, color = palette.oro }: IconProps) {
+export function IconBottega({ size = 24, color = palette.oro, filled }: TabIconProps) {
+  if (filled) {
+    return (
+      <Svg {...base(size)}>
+        <Path d="M9.5 20.5H5A1.5 1.5 0 0 1 3.5 19V9.5L12 3.5l8.5 6V19a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6h-5v6Z" {...line(color)} fill={color} />
+      </Svg>
+    );
+  }
   return (
     <Svg {...base(size)}>
       <Path d="M3.5 9.5 12 3.5l8.5 6V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V9.5Z" {...line(color)} />
@@ -24,7 +33,14 @@ export function IconBottega({ size = 24, color = palette.oro }: IconProps) {
   );
 }
 
-export function IconDevice({ size = 24, color = palette.oro }: IconProps) {
+export function IconDevice({ size = 24, color = palette.oro, filled }: TabIconProps) {
+  if (filled) {
+    return (
+      <Svg {...base(size)}>
+        <Path fill={color} fillRule="evenodd" d="M9.3 1.6h5.4a3.7 3.7 0 0 1 3.7 3.7v13.4a3.7 3.7 0 0 1-3.7 3.7H9.3a3.7 3.7 0 0 1-3.7-3.7V5.3a3.7 3.7 0 0 1 3.7-3.7Zm1.2 3a.9.9 0 0 0 0 1.8h3a.9.9 0 0 0 0-1.8h-3Z" />
+      </Svg>
+    );
+  }
   return (
     <Svg {...base(size)}>
       <Rect x={6.5} y={2.5} width={11} height={19} rx={2.8} {...line(color)} />
@@ -33,21 +49,22 @@ export function IconDevice({ size = 24, color = palette.oro }: IconProps) {
   );
 }
 
-export function IconWrench({ size = 24, color = palette.oro }: IconProps) {
+export function IconWrench({ size = 24, color = palette.oro, filled }: TabIconProps) {
   return (
     <Svg {...base(size)}>
       <Path
         d="M14.7 6.3a4 4 0 0 0 5 5l-8.9 8.9a2.1 2.1 0 0 1-3-3l8.9-8.9Zm0 0a4 4 0 0 1 4.6-3.6l-2.6 2.6.3 2.6 2.6.3 2.6-2.6a4 4 0 0 1-3.6 4.6"
         {...line(color)}
+        fill={filled ? color : 'none'}
       />
     </Svg>
   );
 }
 
-export function IconChat({ size = 24, color = palette.oro }: IconProps) {
+export function IconChat({ size = 24, color = palette.oro, filled }: TabIconProps) {
   return (
     <Svg {...base(size)}>
-      <Path d="M20.5 11.5c0 4.4-3.8 8-8.5 8-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6a7.6 7.6 0 0 1-1.7-4.9c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8Z" {...line(color)} />
+      <Path d="M20.5 11.5c0 4.4-3.8 8-8.5 8-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6a7.6 7.6 0 0 1-1.7-4.9c0-4.4 3.8-8 8.5-8s8.5 3.6 8.5 8Z" {...line(color)} fill={filled ? color : 'none'} />
     </Svg>
   );
 }

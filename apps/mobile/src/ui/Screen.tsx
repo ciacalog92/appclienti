@@ -46,30 +46,35 @@ export function Screen({
   const footerGlass = useGlass();
   const side = useSideDock();
   const sideInset = useSideInset();
+  // Fascia destra da lasciare libera: il dock nelle schede, l'ora di iPhone Duo altrove.
+  // La rispettano testi e schede; sfondi e testate arrivano fino al bordo.
+  const rail = tabRoot ? sideInset : insets.right;
   const [footerH, setFooterH] = useState(0);
   const ContentScroll = tabRoot ? DockScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
   const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
-  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} inset={tabRoot ? sideInset + insets.left : insets.left + insets.right} /> : null;
+  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} inset={rail} /> : null;
   const body = (
     <>
-      {atelier && title ? <Atelier title={title}>{heading}</Atelier> : heading}
-      <View style={{
-        ...column, gap: space.xl, paddingTop: space.xl,
-        paddingBottom: tabRoot ? (side ? space.huge + insets.bottom : insets.bottom + 110) : footer ? footerH + space.xxl : space.huge,
-      }}>
-        <DemoBanner />
-        {headerRight}
-        {children}
+      {atelier && title ? <Atelier title={title} rail={rail}>{heading}</Atelier> : heading}
+      <View style={{ paddingRight: rail }}>
+        <View style={{
+          ...column, gap: space.xl, paddingTop: space.xl,
+          paddingBottom: tabRoot ? (side ? space.huge + insets.bottom : insets.bottom + 110) : footer ? footerH + space.xxl : space.huge,
+        }}>
+          <DemoBanner />
+          {headerRight}
+          {children}
+        </View>
       </View>
     </>
   );
   return (
-    <SafeAreaView // I lati contano: su iPhone Duo la fascia di destra è dell'ora e del Wi-Fi.
-      // Nelle schede il lato destro è già riservato dal dock laterale.
-      edges={tabRoot ? ['left'] : [...new Set<Edge>([...edges.filter((edge) => edge !== 'top' && !(footer && edge === 'bottom')), 'left', 'right'])]} style={{ flex: 1, backgroundColor: palette.nero }}>
+    <SafeAreaView
+      edges={tabRoot ? ['left'] : [...new Set<Edge>([...edges.filter((edge) => edge !== 'top' && edge !== 'right' && !(footer && edge === 'bottom')), 'left'])]}
+      style={{ flex: 1, backgroundColor: palette.nero }}>
       {top ? (
-        <View style={{ paddingTop: insets.top, backgroundColor: brand.fondo }}>
+        <View style={{ paddingTop: insets.top, paddingRight: rail, backgroundColor: brand.fondo }}>
           <View style={{
             ...column, paddingRight: tabRoot && !side ? 78 : space.l, minHeight: 64,
             paddingVertical: space.s, justifyContent: 'center',
@@ -81,6 +86,7 @@ export function Screen({
       {scroll ? (
         <ContentScroll
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior={top ? 'never' : 'automatic'}
           refreshControl={
             // Sul web RefreshControl crea un secondo contenitore scorrevole senza gestire il gesto.

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 
 export type DockProps = {
-  items: { name: string; title: string; Icon: ComponentType<{ size?: number; color?: string }> }[];
+  items: { name: string; title: string; Icon: ComponentType<{ size?: number; color?: string; filled?: boolean }> }[];
   /** Il profilo ha un pulsante separato e non seleziona nessuna scheda. */
   active: number;
   bottom: number;

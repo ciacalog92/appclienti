@@ -17,6 +17,8 @@
   position: sticky;
   top: 0;
   height: var(--ceiling);
+  /* Il fondo arriva al bordo dello schermo, la scena lascia libera la fascia di destra. */
+  padding-right: var(--rail, 0px);
   background: linear-gradient(#141518 0%, #171719 40%, #121315 100%);
 }
 .stage {
@@ -136,8 +138,8 @@
   position:absolute;
   bottom:0;
   height:var(--runway);
-  width:90%;
-  left:50%;
+  width:calc(90% - var(--rail, 0px) * .9);
+  left:calc(50% - var(--rail, 0px) / 2);
   max-width:426px;
   transform:translateX(-50%);
   color:#d5d4d3;

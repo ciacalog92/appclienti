@@ -17,7 +17,7 @@ import {
   Txt,
 } from '../../../ui';
 import { glassFallback, useGlass } from '../../../ui/glass';
-import { SIDE_WIDTH, SideDock, useSideGeometry, useSideInset } from '../../../ui/dock/SideDock';
+import { SIDE_WIDTH, SideDock, useSideGeometry } from '../../../ui/dock/SideDock';
 
 type Icon = ComponentType<{ size?: number; color?: string }>;
 
@@ -80,12 +80,13 @@ function MenuBar({ state, navigateToTab }: BarProps) {
           // Con il dock laterale il profilo è un cerchio separato sopra la colonna,
           // nella stessa fascia (come il tasto indietro nelle app di sistema).
           ...(side
-            ? { bottom: insets.bottom + 12 + rail.height + 12, right: rail.right + (SIDE_WIDTH - 44) / 2 }
+            ? { bottom: insets.bottom + 12 + rail.height + 12, right: rail.right }
             : { top: insets.top + 10, right: Math.max(0, (width - contentWidth) / 2) + space.l }),
-          zIndex: 20,
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          // Mentre si scorre sul dock sfuma insieme alla pagina.
+          zIndex: side ? 8 : 20,
+          width: side ? SIDE_WIDTH : 44,
+          height: side ? SIDE_WIDTH : 44,
+          borderRadius: side ? SIDE_WIDTH / 2 : 22,
           alignItems: 'center',
           justifyContent: 'center',
           // Stesso vetro del dock: è un controllo che galleggia sopra la testata.
@@ -123,13 +124,11 @@ function MenuBar({ state, navigateToTab }: BarProps) {
 }
 
 export default function TabsLayout() {
-  // Con il dock laterale le schede lasciano libera la colonna di destra.
-  const sideInset = useSideInset();
   return (
     <DockScrollProvider>
       <Tabs
         tabBar={(props) => <MenuBar state={props.state} navigateToTab={props.navigateToTab} />}
-        screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero, paddingRight: sideInset } }}
+        screenOptions={{ headerShown: false, tabBarPosition: 'bottom', sceneStyle: { backgroundColor: palette.nero } }}
       >
         {SECTIONS.map(({ name, title }) => (
           <Tabs.Screen key={name} name={name} options={{ title }} />

@@ -1,9 +1,12 @@
 import { Image, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
 import { brand, scheme, space } from '../theme/tokens';
 import { Card } from './Card';
 import { Txt } from './Txt';
+import { CLOCK_HEADER } from './dock/ClockPlate';
+import { useSideGeometry } from './dock/SideDock';
 
 export const Cornice = Card;
 
@@ -41,17 +44,20 @@ export function StudioHeader({ title, subtitle, illustrated, inset = 0 }: {
 }) {
   const { width, fontScale } = useWindowDimensions();
   const { senior } = useTheme();
-  const panel = Math.min(contentWidth, width - inset);
+  const insets = useSafeAreaInsets();
+  const { clock } = useSideGeometry();
+  const panel = Math.min(contentWidth, width - inset - insets.left);
   const showArt = illustrated && !senior && fontScale <= 1.12 && panel >= 320 &&
     title.split('\n').every((line) => line.length <= 13);
   const fontSize = Math.min(36, Math.floor(panel * 0.083));
   const imageSize = Math.min(426, panel * 0.92);
   return (
-    <View style={{ backgroundColor: brand.fondo }}>
+    // Il fondo nero e l'immagine arrivano fino al bordo dello schermo, i testi no.
+    <View style={{ backgroundColor: brand.fondo, paddingRight: inset, overflow: 'hidden' }}>
       <View style={{
-        width: '100%', maxWidth: contentWidth, alignSelf: 'center', overflow: 'hidden',
+        width: '100%', maxWidth: contentWidth, alignSelf: 'center',
         paddingHorizontal: space.xl, paddingTop: space.l, paddingBottom: space.xxl, gap: space.s,
-        justifyContent: 'center', minHeight: showArt ? imageSize * 0.48 : undefined,
+        justifyContent: 'center', minHeight: Math.max(showArt ? imageSize * 0.48 : 0, clock ? CLOCK_HEADER : 0),
       }}>
         {showArt ? (
           <Image

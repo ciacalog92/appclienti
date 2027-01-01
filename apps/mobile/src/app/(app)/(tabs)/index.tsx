@@ -7,6 +7,8 @@ import { takePendingLink } from '../../../lib/pendingLink';
 import { pushPermissionStatus, setupPush } from '../../../lib/push';
 import { useTheme } from '../../../theme/ThemeProvider';
 import { palette, radius, space } from '../../../theme/tokens';
+import { contentWidth } from '../../../ui/Cornice';
+import { useSideInset } from '../../../ui/dock/SideDock';
 import {
   Button,
   Card,
@@ -189,6 +191,10 @@ function ActiveRepair({ repair }: { repair: Repair }) {
 function MyDevices() {
   const devices = useDevices();
   const list = devices.data ?? [];
+  const { width } = useWindowDimensions();
+  const side = useSideInset();
+  // La fila scorre fino al bordo dello schermo, sotto il vetro del dock laterale.
+  const bleed = width - side <= contentWidth ? side : 0;
   return (
     <View style={{ gap: space.m }}>
       <Pressable
@@ -200,7 +206,7 @@ function MyDevices() {
         <Txt variant="h3" weight="700">I miei dispositivi</Txt>
         <IconChevron size={18} color={palette.avorioTenue} />
       </Pressable>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.l }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.m }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginLeft: -space.l, marginRight: -space.l - bleed }} contentContainerStyle={{ paddingLeft: space.l, paddingRight: space.l + bleed, gap: space.m }}>
         {list.map((d) => (
           <Card
             key={d.id}

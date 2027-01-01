@@ -1,11 +1,11 @@
 /// <reference types="expo/types" />
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Image, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { connectScene } from './motion.web';
 import css from './atelier.module.css';
 
-function Model({ title }: { title: string }) {
+function Model({ title, rail }: { title: string; rail: number }) {
   const section = useRef<HTMLElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const frames = useRef<HTMLCanvasElement>(null);
@@ -16,7 +16,8 @@ function Model({ title }: { title: string }) {
     (open, live) => setModel({open,live})), []);
   const [greeting, name] = title.split(', ');
   return (
-    <section ref={section} className={css.exhibit} data-open={open} aria-label="Area clienti">
+    <section ref={section} className={css.exhibit} data-open={open} aria-label="Area clienti"
+      style={{ '--rail': `${rail}px` } as CSSProperties}>
       <div className={css.pin}>
         <div className={css.stage}>
           <div aria-hidden className={css.pool} />
@@ -67,9 +68,9 @@ function Model({ title }: { title: string }) {
   );
 }
 
-export function Atelier({title,children}: {title: string; children: ReactNode}) {
+export function Atelier({title,rail=0,children}: {title: string; rail?: number; children: ReactNode}) {
   const {width,fontScale} = useWindowDimensions();
   const {senior}=useTheme();
-  if (width<315 || senior || fontScale>1.18 || (title.split(', ')[1]?.length??0)>8) return <>{children}</>;
-  return <Model title={title}/>;
+  if (width-rail<315 || senior || fontScale>1.18 || (title.split(', ')[1]?.length??0)>8) return <>{children}</>;
+  return <Model title={title} rail={rail}/>;
 }

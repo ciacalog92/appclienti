@@ -15,6 +15,7 @@ import { queryClient } from '../lib/query';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { DialogHost } from '../ui/DialogHost';
 import { applyScheme, brand, palette, type Scheme } from '../theme/tokens';
+import { ClockPlate } from '../ui/dock/ClockPlate';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
@@ -71,6 +72,7 @@ function Root() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
+      <ClockPlate systemDark={system === 'dark'} />
     </ThemeProvider>
   );
 }

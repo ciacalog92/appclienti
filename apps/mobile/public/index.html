@@ -73,13 +73,15 @@
         barra.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
         document.body.appendChild(barra);
         function adatta() {
+          // Di lato, o in una finestra più stretta dello schermo, decide iOS.
+          if (Math.abs(screen.width - innerWidth) > 1) return html.classList.remove('alto');
+          // Una volta attiva resta: appena la pagina si allunga iOS corregge innerHeight,
+          // e togliendola qui la misura tornerebbe corta, all'infinito. La tastiera
+          // accorcia innerHeight molto più della barra di stato e non la attiva.
           var manca = screen.height - innerHeight;
-          var verticale = innerHeight > innerWidth && Math.abs(screen.width - innerWidth) <= 1;
-          if (verticale && manca > 0 && manca <= barra.offsetHeight + 4) {
-            html.style.setProperty('--alto', screen.height + 'px');
-            html.classList.add('alto');
-          } else if (!verticale || manca <= 0) html.classList.remove('alto');
-          // Negli altri casi è aperta la tastiera: l'altezza non si tocca.
+          if (html.classList.contains('alto') || manca <= 0 || manca > barra.offsetHeight + 4) return;
+          html.style.setProperty('--alto', screen.height + 'px');
+          html.classList.add('alto');
         }
         // La pagina non scorre mai: dopo la tastiera torna al suo posto.
         function riposa() {

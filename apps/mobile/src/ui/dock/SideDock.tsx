@@ -26,16 +26,29 @@ export function useSideDock() {
   return isSideLayout(width, height);
 }
 
-/** Spazio da lasciare a destra del contenuto quando il dock è laterale. */
-export function useSideInset() {
+/**
+ * Posizione della colonna. Se il sistema riserva già una fascia sul lato destro
+ * (iPhone Duo: ora, Wi-Fi), la colonna sta dentro quella fascia e il contenuto
+ * arriva fino al suo bordo. Altrimenti la colonna si affianca al contenuto.
+ */
+export function useSideGeometry() {
   const side = useSideDock();
   const insets = useSafeAreaInsets();
-  return side ? SIDE_WIDTH + SIDE_MARGIN * 2 + insets.right : 0;
+  const inRail = insets.right >= SIDE_WIDTH;
+  const right = inRail ? (insets.right - SIDE_WIDTH) / 2 : SIDE_MARGIN + insets.right;
+  const inset = !side ? 0 : inRail ? insets.right : SIDE_WIDTH + SIDE_MARGIN * 2 + insets.right;
+  return { side, right, inset, height: CELL * 4 + PAD * 2 };
+}
+
+/** Spazio da lasciare a destra del contenuto quando il dock è laterale. */
+export function useSideInset() {
+  return useSideGeometry().inset;
 }
 
 export function SideDock({ items, active, select }: Omit<DockProps, 'bottom'>) {
   const insets = useSafeAreaInsets();
   const glass = useGlass();
+  const { right } = useSideGeometry();
   const y = useRef(new Animated.Value(Math.max(0, active) * CELL)).current;
   const still = useRef(false);
 
@@ -60,7 +73,7 @@ export function SideDock({ items, active, select }: Omit<DockProps, 'bottom'>) {
       accessibilityLabel="Sezioni principali"
       style={{
         position: 'absolute', zIndex: 10,
-        right: SIDE_MARGIN + insets.right, bottom: insets.bottom + 12,
+        right, bottom: insets.bottom + 12,
         width: SIDE_WIDTH, padding: PAD, borderRadius: SIDE_WIDTH / 2,
         ...glassFallback(),
       }}

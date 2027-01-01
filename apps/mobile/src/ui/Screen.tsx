@@ -8,7 +8,7 @@ import { Atelier } from './atelier/Atelier';
 import { DemoBanner } from './DemoBanner';
 import { Txt } from './Txt';
 import { glassFallback, useGlass } from './glass';
-import { useSideDock } from './dock/SideDock';
+import { useSideDock, useSideInset } from './dock/SideDock';
 
 /** Testata comune, contenuto scorrevole e azioni fisse delle schermate. */
 export function Screen({
@@ -45,11 +45,12 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const footerGlass = useGlass();
   const side = useSideDock();
+  const sideInset = useSideInset();
   const [footerH, setFooterH] = useState(0);
   const ContentScroll = tabRoot ? DockScrollView : ScrollView;
   const top = tabRoot || edges.includes('top');
   const column = { width: '100%' as const, maxWidth: contentWidth, alignSelf: 'center' as const, paddingHorizontal: space.l };
-  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} /> : null;
+  const heading = title ? <StudioHeader title={title} subtitle={subtitle} illustrated={illustrated} inset={tabRoot ? sideInset + insets.left : insets.left + insets.right} /> : null;
   const body = (
     <>
       {atelier && title ? <Atelier title={title}>{heading}</Atelier> : heading}
@@ -64,7 +65,9 @@ export function Screen({
     </>
   );
   return (
-    <SafeAreaView edges={tabRoot ? [] : edges.filter((edge) => edge !== 'top' && !(footer && edge === 'bottom'))} style={{ flex: 1, backgroundColor: palette.nero }}>
+    <SafeAreaView // I lati contano: su iPhone Duo la fascia di destra è dell'ora e del Wi-Fi.
+      // Nelle schede il lato destro è già riservato dal dock laterale.
+      edges={tabRoot ? ['left'] : [...new Set<Edge>([...edges.filter((edge) => edge !== 'top' && !(footer && edge === 'bottom')), 'left', 'right'])]} style={{ flex: 1, backgroundColor: palette.nero }}>
       {top ? (
         <View style={{ paddingTop: insets.top, backgroundColor: brand.fondo }}>
           <View style={{
@@ -96,7 +99,7 @@ export function Screen({
         <View
           pointerEvents="box-none"
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, space.m), paddingHorizontal: space.m }}
+          style={{ position: 'absolute', left: insets.left, right: insets.right, bottom: Math.max(insets.bottom, space.m), paddingHorizontal: space.m }}
         >
           <View
             ref={footerGlass}

@@ -17,7 +17,7 @@ import {
   Txt,
 } from '../../../ui';
 import { glassFallback, useGlass } from '../../../ui/glass';
-import { SIDE_MARGIN, SIDE_WIDTH, SideDock, useSideDock, useSideInset } from '../../../ui/dock/SideDock';
+import { SIDE_WIDTH, SideDock, useSideGeometry, useSideInset } from '../../../ui/dock/SideDock';
 
 type Icon = ComponentType<{ size?: number; color?: string }>;
 
@@ -60,7 +60,8 @@ function MenuBar({ state, navigateToTab }: BarProps) {
     .map((p) => p[0]?.toUpperCase())
     .join('');
   const onProfile = current === 'profilo';
-  const side = useSideDock();
+  const rail = useSideGeometry();
+  const side = rail.side;
   // Sopra la testata nera il vetro è scuro; nella colonna laterale segue il tema.
   const profileGlass = useGlass(side ? 'auto' : 'dark', true);
   const gold = side ? palette.oro : brand.oro;
@@ -76,9 +77,11 @@ function MenuBar({ state, navigateToTab }: BarProps) {
         ref={profileGlass}
         style={({ pressed }) => ({
           position: 'absolute',
-          top: insets.top + 10,
-          // Con il dock laterale il profilo sta in cima alla colonna, allineato ad essa.
-          right: side ? SIDE_MARGIN + insets.right + (SIDE_WIDTH - 44) / 2 : Math.max(0, (width - contentWidth) / 2) + space.l,
+          // Con il dock laterale il profilo è un cerchio separato sopra la colonna,
+          // nella stessa fascia (come il tasto indietro nelle app di sistema).
+          ...(side
+            ? { bottom: insets.bottom + 12 + rail.height + 12, right: rail.right + (SIDE_WIDTH - 44) / 2 }
+            : { top: insets.top + 10, right: Math.max(0, (width - contentWidth) / 2) + space.l }),
           zIndex: 20,
           width: 44,
           height: 44,

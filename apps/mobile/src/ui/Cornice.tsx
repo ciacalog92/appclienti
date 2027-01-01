@@ -34,10 +34,14 @@ export function Insegna({ size = 'grande' }: { size?: 'grande' | 'piccola' }) {
 export const contentWidth = 680;
 
 /** Il telefono è decorativo. Un titolo lungo o testo grande ha tutta la riga. */
-export function StudioHeader({ title, subtitle, illustrated }: { title: string; subtitle?: string; illustrated: boolean }) {
+export function StudioHeader({ title, subtitle, illustrated, inset = 0 }: {
+  title: string; subtitle?: string; illustrated: boolean;
+  /** Fascia a destra occupata dal dock laterale, da togliere alla larghezza utile. */
+  inset?: number;
+}) {
   const { width, fontScale } = useWindowDimensions();
   const { senior } = useTheme();
-  const panel = Math.min(contentWidth, width);
+  const panel = Math.min(contentWidth, width - inset);
   const showArt = illustrated && !senior && fontScale <= 1.12 && panel >= 320 &&
     title.split('\n').every((line) => line.length <= 13);
   const fontSize = Math.min(36, Math.floor(panel * 0.083));
